@@ -1,0 +1,120 @@
+/* ==========================================================================
+   COBOL Retro Academy — themes.css
+   4 thèmes : CRT Green, Amber Terminal, Dark Mainframe, Light Accessible.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. CRT GREEN — écran phosphore classique
+   -------------------------------------------------------------------------- */
+html[data-theme="crt-green"] {
+  --bg: #000805;
+  --bg-panel: #00140c;
+  --bg-elevated: #00231a;
+  --bg-row-alt: #001a12;
+  --bg-input: #001209;
+  --fg: #3cf07a;
+  --fg-strong: #a5ffc8;
+  --fg-dim: #1f9e58;
+  --accent: #00ff66;
+  --accent-soft: rgba(0, 255, 102, .14);
+  --link: #66ff9e;
+  --link-hover: #c2ffd9;
+  --amber: #ffb000;
+  --danger: #ff5f56;
+  --warning: #ffd23f;
+  --border: rgba(60, 240, 122, .55);
+  --border-soft: rgba(60, 240, 122, .25);
+  --code-bg: #000f08;
+  --code-fg: #7dffab;
+  --selection: rgba(0, 255, 102, .35);
+  --scanline: rgba(0, 0, 0, .22);
+  --glow: 0 0 6px rgba(0, 255, 102, .45);
+  --shadow: 0 4px 18px rgba(0, 0, 0, .55);
+}
+
+/* --------------------------------------------------------------------------
+   2. AMBER TERMINAL — tube ambre
+   -------------------------------------------------------------------------- */
+html[data-theme="amber"] {
+  --bg: #140d00;
+  --bg-panel: #1d1402;
+  --bg-elevated: #2b1e04;
+  --bg-row-alt: #201503;
+  --bg-input: #1a1200;
+  --fg: #ffb000;
+  --fg-strong: #ffd98c;
+  --fg-dim: #b57c00;
+  --accent: #ffc94d;
+  --accent-soft: rgba(255, 176, 0, .16);
+  --link: #ffd063;
+  --link-hover: #ffe8b3;
+  --amber: #ffa726;
+  --danger: #ff6b5e;
+  --warning: #ffe05c;
+  --border: rgba(255, 176, 0, .55);
+  --border-soft: rgba(255, 176, 0, .26);
+  --code-bg: #0f0a00;
+  --code-fg: #ffc45c;
+  --selection: rgba(255, 176, 0, .35);
+  --scanline: rgba(0, 0, 0, .18);
+  --glow: 0 0 6px rgba(255, 176, 0, .35);
+  --shadow: 0 4px 18px rgba(0, 0, 0, .55);
+}
+
+/* --------------------------------------------------------------------------
+   3. DARK MAINFRAME — console z/OS sobre
+   -------------------------------------------------------------------------- */
+html[data-theme="mainframe"] {
+  --bg: #0d1013;
+  --bg-panel: #14191f;
+  --bg-elevated: #1d252d;
+  --bg-row-alt: #182027;
+  --bg-input: #11161c;
+  --fg: #c9d3dc;
+  --fg-strong: #f0f5f9;
+  --fg-dim: #7d8b98;
+  --accent: #4fc3f7;
+  --accent-soft: rgba(79, 195, 247, .14);
+  --link: #8fd7f8;
+  --link-hover: #d2f0ff;
+  --amber: #ffb74d;
+  --danger: #ff7a70;
+  --warning: #ffe082;
+  --border: rgba(148, 170, 190, .4);
+  --border-soft: rgba(148, 170, 190, .2);
+  --code-bg: #0a0e12;
+  --code-fg: #b8e7ff;
+  --selection: rgba(79, 195, 247, .32);
+  --scanline: transparent;
+  --glow: none;
+  --shadow: 0 4px 18px rgba(0, 0, 0, .45);
+}
+
+/* --------------------------------------------------------------------------
+   4. LIGHT ACCESSIBLE — haut contraste, faible luminosité
+   -------------------------------------------------------------------------- */
+html[data-theme="light"] {
+  --bg: #f4f4f0;
+  --bg-panel: #ffffff;
+  --bg-elevated: #e9e9e2;
+  --bg-row-alt: #efefe8;
+  --bg-input: #ffffff;
+  --fg: #222;
+  --fg-strong: #000;
+  --fg-dim: #555;
+  --accent: #0066cc;
+  --accent-soft: rgba(0, 102, 204, .1);
+  --link: #004d99;
+  --link-hover: #003366;
+  --amber: #8a5a00;
+  --danger: #b30000;
+  --warning: #7a5c00;
+  --border: rgba(0, 0, 0, .35);
+  --border-soft: rgba(0, 0, 0, .18);
+  --code-bg: #fdfdfd;
+  --code-fg: #0a5a30;
+  --selection: rgba(0, 102, 204, .25);
+  --scanline: transparent;
+  --glow: none;
+  --shadow: 0 2px 10px rgba(0, 0, 0, .12);
+}

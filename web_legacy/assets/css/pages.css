@@ -1,0 +1,287 @@
+/* ==========================================================================
+   COBOL Retro Academy — pages.css
+   Mises en page spécifiques aux pages (accueil, cours, lab, doctor…).
+   ========================================================================== */
+
+/* ------------------------- Accueil --------------------------------------- */
+.home-hello {
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  color: var(--fg-dim);
+  margin-bottom: 4px;
+}
+.home-hello .blink { color: var(--accent); animation: blink 1.1s steps(1) infinite; }
+
+/* ------------------------- Cours ----------------------------------------- */
+.lesson-meta-row { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+
+/* Plan du niveau */
+.level-plan { margin-top: 6px; }
+.level-lesson {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  background: var(--bg-panel);
+  text-decoration: none;
+  color: inherit;
+  transition: border-color var(--transition);
+}
+.level-lesson:hover { border-color: var(--accent); }
+.level-lesson .ll-check {
+  flex: none;
+  width: 20px; height: 20px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: .78rem;
+  color: var(--accent);
+}
+.level-lesson.done .ll-check { background: var(--accent); color: var(--bg); border-color: var(--accent); }
+.level-lesson .ll-title { flex: 1; font-weight: 600; }
+.level-lesson .ll-meta { font-size: .74rem; color: var(--fg-dim); }
+
+/* ------------------------- Leçon ----------------------------------------- */
+.lesson-title { margin-bottom: 4px; }
+.lesson-subtitle { color: var(--fg-dim); margin-bottom: 12px; }
+
+/* Expliquer ligne par ligne */
+.line-explain { margin-bottom: 14px; }
+.line-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+  margin-bottom: 6px;
+}
+.line-row .line-code {
+  background: var(--code-bg);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-family: var(--font-mono);
+  font-size: .82rem;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--code-fg);
+}
+.line-row .line-note {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--amber);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: .86rem;
+  color: var(--fg);
+}
+@media (max-width: 620px) {
+  .line-row { grid-template-columns: 1fr; }
+  .line-row .line-note { border-left-width: 3px; }
+}
+
+/* Boîtes erreur fréquente */
+.err-box {
+  border: 1px solid var(--danger);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.err-box .err-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--danger);
+  font-weight: 700;
+  font-size: .8rem;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.err-box .err-fix { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--border-soft); }
+.err-box .err-fix b { color: var(--accent); }
+
+/* Boîte astuce */
+.tip-box {
+  border: 1px solid var(--accent);
+  border-radius: var(--radius-sm);
+  background: var(--accent-soft);
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+.tip-box .tip-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--accent);
+  font-weight: 700;
+  font-size: .8rem;
+  letter-spacing: .5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+/* Solution cachée */
+.solution-hidden { position: relative; }
+.solution-blur {
+  filter: blur(6px);
+  user-select: none;
+  pointer-events: none;
+  opacity: .7;
+  transition: filter .2s ease, opacity .2s ease;
+}
+.solution-hidden.revealed .solution-blur { filter: none; user-select: auto; pointer-events: auto; opacity: 1; }
+
+/* ------------------------- Lab ------------------------------------------- */
+.lab-note { font-size: .86rem; color: var(--fg-dim); }
+
+/* ------------------------- Doctor ---------------------------------------- */
+.doctor-card {
+  background: var(--bg-panel);
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  margin-bottom: 14px;
+  overflow: hidden;
+}
+.doctor-card .dc-head {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--border-soft);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  cursor: pointer;
+}
+.doctor-card .dc-code {
+  font-family: var(--font-mono);
+  font-size: .8rem;
+  color: var(--danger);
+  font-weight: 700;
+}
+.doctor-card .dc-title { flex: 1; font-weight: 600; color: var(--fg-strong); }
+.doctor-card .dc-body { padding: 14px; display: none; }
+.doctor-card.open .dc-body { display: block; }
+.doctor-card.open .dc-chev { transform: rotate(180deg); }
+.dc-chev { transition: transform .15s ease; color: var(--fg-dim); }
+
+/* ------------------------- Cheat sheet ----------------------------------- */
+.cs-cat-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--fg-strong);
+  margin: 20px 0 10px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--border-soft);
+}
+.cs-item { margin-bottom: 14px; }
+.cs-item .cs-syntax {
+  background: var(--code-bg);
+  border: 1px solid var(--border-soft);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 8px 12px;
+  font-family: var(--font-mono);
+  font-size: .84rem;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--code-fg);
+  margin-bottom: 6px;
+}
+.cs-item .cs-desc { color: var(--fg-dim); font-size: .88em; }
+
+/* ------------------------- Glossaire ------------------------------------- */
+.gloss-term {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  padding: 10px 4px;
+  border-bottom: 1px dashed var(--border-soft);
+}
+.gloss-term .gt-name { font-weight: 700; color: var(--accent); min-width: 150px; }
+.gloss-term .gt-def { color: var(--fg); font-size: .92em; }
+.gloss-term .gt-rel { font-size: .74rem; color: var(--fg-dim); }
+
+/* ------------------------- Mainframe ------------------------------------- */
+.mf-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  margin: 0 6px 6px 0;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: .8rem;
+  color: var(--fg);
+  background: var(--bg-elevated);
+  text-decoration: none;
+}
+.mf-chip:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Diagramme relationnel simple */
+.rel-diagram {
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius);
+  padding: 14px;
+  background: var(--bg-panel);
+  font-family: var(--font-mono);
+  font-size: .78rem;
+  white-space: pre;
+  overflow-x: auto;
+  color: var(--fg-dim);
+  margin-bottom: 14px;
+}
+
+/* ------------------------- Install --------------------------------------- */
+.cmd-block {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: var(--radius-sm);
+  padding: 10px 14px;
+  font-family: var(--font-mono);
+  font-size: .85rem;
+  overflow-x: auto;
+  white-space: pre;
+  color: var(--fg);
+  margin: 8px 0 12px;
+}
+.cmd-block .cmd-prompt { color: var(--accent); }
+.cmd-block .cmd-out { color: var(--fg-dim); }
+
+.platform-tabs { margin-bottom: 14px; }
+
+/* ------------------------- Progression ----------------------------------- */
+.progress-ring { text-align: center; margin-bottom: 14px; }
+.progress-ring .ring-value { font-size: 2rem; font-weight: 700; color: var(--accent); text-shadow: var(--glow); }
+
+.fav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border-soft);
+  border-radius: var(--radius-sm);
+  margin-bottom: 8px;
+  background: var(--bg-panel);
+}
+.fav-item a { flex: 1; font-weight: 600; text-decoration: none; color: var(--fg-strong); }
+.fav-item a:hover { color: var(--accent); }
+
+/* ------------------------- Mode d'emploi -------------------------------- */
+.manual-toc { margin-bottom: 16px; }
+.manual-toc a { display: block; padding: 6px 0; }
+
+/* ------------------------- À propos -------------------------------------- */
+.about-logo {
+  text-align: center;
+  margin: 10px 0 16px;
+  font-size: 1.4rem;
+  font-weight: 700;
+}
+.about-logo .blink { color: var(--accent); animation: blink 1.1s steps(1) infinite; }

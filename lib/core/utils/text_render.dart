@@ -1,0 +1,78 @@
+import 'package:flutter/material.dart';
+
+/// Rendu de texte enrichi très léger pour le contenu pédagogique.
+///
+/// Syntaxe supportée :
+/// - `` `code` `` → police monospace
+/// - `**gras**` → gras
+/// - `*italique*` → italique
+class TextRender {
+  TextRender._();
+
+  static List<TextSpan> parse(String text) {
+    final spans = <TextSpan>[];
+    final buffer = StringBuffer();
+    var i = 0;
+
+    void flush() {
+      if (buffer.isEmpty) return;
+      spans.add(TextSpan(text: buffer.toString()));
+      buffer.clear();
+    }
+
+    while (i < text.length) {
+      final rest = text.substring(i);
+      if (rest.startsWith('**')) {
+        flush();
+        final end = text.indexOf('**', i + 2);
+        if (end == -1) {
+          buffer.write('**');
+          i += 2;
+        } else {
+          spans.add(
+            TextSpan(
+              text: text.substring(i + 2, end),
+              style: const TextStyle(fontWeight: FontWeight.bold),
+            ),
+          );
+          i = end + 2;
+        }
+      } else if (rest.startsWith('`')) {
+        flush();
+        final end = text.indexOf('`', i + 1);
+        if (end == -1) {
+          buffer.write('`');
+          i += 1;
+        } else {
+          spans.add(
+            TextSpan(
+              text: text.substring(i + 1, end),
+              style: const TextStyle(fontFamily: 'monospace'),
+            ),
+          );
+          i = end + 1;
+        }
+      } else if (rest.startsWith('*')) {
+        flush();
+        final end = text.indexOf('*', i + 1);
+        if (end == -1) {
+          buffer.write('*');
+          i += 1;
+        } else {
+          spans.add(
+            TextSpan(
+              text: text.substring(i + 1, end),
+              style: const TextStyle(fontStyle: FontStyle.italic),
+            ),
+          );
+          i = end + 1;
+        }
+      } else {
+        buffer.write(text[i]);
+        i += 1;
+      }
+    }
+    flush();
+    return spans;
+  }
+}

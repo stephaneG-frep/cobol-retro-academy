@@ -1,0 +1,33 @@
+name: cobol_retro_academy
+description: "COBOL Retro Academy — apprenez le COBOL de zéro à expert avec une interface mainframe rétro et moderne. 100 % hors ligne."
+publish_to: 'none'
+
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.13.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  provider: ^6.1.2
+  shared_preferences: ^2.3.3
+  path_provider: ^2.1.4
+  web: ^1.1.0
+  share_plus: ^13.3.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+dependency_overrides:
+  # path_provider_android 2.3.x utilise le paquet `jni` qui compile un binaire
+  # natif via le NDK (hôte x86_64 uniquement). On fige la version 2.2.x
+  # (implémentation MethodChannel classique) pour rester compatible avec les
+  # hôtes Linux arm64 (Apple Silicon Linux, Raspberry Pi, WSL arm64…).
+  path_provider_android: 2.2.12
+
+flutter:
+  uses-material-design: true
