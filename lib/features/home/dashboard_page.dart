@@ -62,6 +62,8 @@ class DashboardPage extends StatelessWidget {
             SectionHeader('ACCÈS RAPIDE', icon: Icons.flash_on),
             const SizedBox(height: 8),
             _QuickActions(
+              lesson: continueLesson,
+              started: completed > 0 || appState.recentLessons.isNotEmpty,
               onContinue: continueLesson == null
                   ? null
                   : () {
@@ -224,6 +226,8 @@ class _WelcomeBanner extends StatelessWidget {
 
 class _QuickActions extends StatelessWidget {
   const _QuickActions({
+    required this.lesson,
+    required this.started,
     required this.onContinue,
     required this.onInstall,
     required this.onFirstProgram,
@@ -231,92 +235,174 @@ class _QuickActions extends StatelessWidget {
     required this.onCheatsheet,
   });
 
+  /// Leçon ouverte par le bouton principal.
+  final Lesson? lesson;
+
+  /// Faux tant que l'élève n'a ouvert ni terminé aucune leçon.
+  final bool started;
   final VoidCallback? onContinue;
   final VoidCallback onInstall;
   final VoidCallback onFirstProgram;
   final VoidCallback onLab;
   final VoidCallback onCheatsheet;
 
+  static const double _gap = 10;
+
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, constraints) {
-        final actions = <Widget>[
-          _ActionButton(
-            icon: Icons.play_arrow,
-            label: 'Continuer',
-            primary: true,
-            onTap: onContinue,
-          ),
-          _ActionButton(
-            icon: Icons.download_for_offline,
-            label: 'Installer COBOL',
-            onTap: onInstall,
-          ),
-          _ActionButton(
-            icon: Icons.rocket_launch,
-            label: 'Mon premier programme',
-            onTap: onFirstProgram,
-          ),
-          _ActionButton(icon: Icons.terminal, label: 'COBOL Lab', onTap: onLab),
-          _ActionButton(
-            icon: Icons.style,
-            label: 'Aide-mémoire',
-            onTap: onCheatsheet,
-          ),
-        ];
-        if (constraints.maxWidth >= 700) {
-          return GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.5,
-            children: actions,
-          );
-        }
-        return Column(
-          children: [
-            for (var i = 0; i < actions.length; i++) ...[
-              actions[i],
-              if (i < actions.length - 1) const SizedBox(height: 8),
-            ],
-          ],
-        );
-      },
+    final tiles = <Widget>[
+      _ActionTile(
+        icon: Icons.terminal,
+        label: 'COBOL Lab',
+        hint: 'Écrire du code',
+        onTap: onLab,
+      ),
+      _ActionTile(
+        icon: Icons.style,
+        label: 'Aide-mémoire',
+        hint: 'Syntaxe en bref',
+        onTap: onCheatsheet,
+      ),
+      _ActionTile(
+        icon: Icons.rocket_launch,
+        label: 'Premier programme',
+        hint: 'Pas à pas',
+        onTap: onFirstProgram,
+      ),
+      _ActionTile(
+        icon: Icons.download_for_offline,
+        label: 'Installer COBOL',
+        hint: 'Sur votre ordinateur',
+        onTap: onInstall,
+      ),
+    ];
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _ContinueButton(
+          label: started ? 'Continuer' : 'Commencer',
+          lessonTitle: lesson?.title,
+          onTap: onContinue,
+        ),
+        const SizedBox(height: _gap),
+        LayoutBuilder(
+          builder: (context, constraints) {
+            final columns = constraints.maxWidth >= 700 ? 4 : 2;
+            return Column(
+              children: [
+                for (var start = 0; start < tiles.length; start += columns) ...[
+                  if (start > 0) const SizedBox(height: _gap),
+                  // Tuiles d'une même ligne à hauteur égale, même en grand texte.
+                  IntrinsicHeight(
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        for (var i = start; i < start + columns; i++) ...[
+                          if (i > start) const SizedBox(width: _gap),
+                          Expanded(child: tiles[i]),
+                        ],
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-class _ActionButton extends StatelessWidget {
-  const _ActionButton({
+/// Action principale : reprend la leçon en cours.
+class _ContinueButton extends StatelessWidget {
+  const _ContinueButton({
+    required this.label,
+    required this.lessonTitle,
+    required this.onTap,
+  });
+
+  final String label;
+  final String? lessonTitle;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final title = lessonTitle;
+    return FilledButton(
+      onPressed: onTap,
+      style: FilledButton.styleFrom(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.play_arrow, size: 28),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(label),
+                if (title != null)
+                  Text(
+                    title,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.normal,
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right),
+        ],
+      ),
+    );
+  }
+}
+
+class _ActionTile extends StatelessWidget {
+  const _ActionTile({
     required this.icon,
     required this.label,
+    required this.hint,
     required this.onTap,
-    this.primary = false,
   });
 
   final IconData icon;
   final String label;
-  final VoidCallback? onTap;
-  final bool primary;
+  final String hint;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    final Widget child = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 18),
-        const SizedBox(width: 8),
-        Flexible(child: Text(label)),
-      ],
-    );
-    return SizedBox(
-      height: 52,
-      child: primary
-          ? FilledButton(onPressed: onTap, child: child)
-          : OutlinedButton(onPressed: onTap, child: child),
+    final scheme = Theme.of(context).colorScheme;
+    final text = Theme.of(context).textTheme;
+    return Card(
+      margin: EdgeInsets.zero,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(10),
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(icon, size: 24, color: scheme.primary),
+              const SizedBox(height: 8),
+              Text(label, style: text.titleSmall),
+              const SizedBox(height: 2),
+              Text(
+                hint,
+                style: text.bodySmall?.copyWith(color: scheme.tertiary),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

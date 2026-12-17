@@ -15,6 +15,7 @@ import 'package:cobol_retro_academy/data/local/storage_service.dart';
 import 'package:cobol_retro_academy/features/courses/lesson_page.dart';
 import 'package:cobol_retro_academy/features/exercises/exercise_page.dart';
 import 'package:cobol_retro_academy/features/favorites/favorites_page.dart';
+import 'package:cobol_retro_academy/features/home/dashboard_page.dart';
 import 'package:cobol_retro_academy/features/lab/lab_page.dart';
 
 Future<AppState> _state([Map<String, Object> prefs = const {}]) async {
@@ -46,6 +47,49 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
+  group('Accueil', () {
+    for (final scale in [1.0, 2.0]) {
+      testWidgets('accès rapide en grille régulière (texte x$scale)', (
+        tester,
+      ) async {
+        _usePhone(tester);
+        tester.view.physicalSize = const Size(400, 2000);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        await tester.pumpWidget(_app(await _state(), const DashboardPage()));
+        await tester.pumpAndSettle();
+
+        Rect tile(String label) => tester.getRect(
+          find.ancestor(of: find.text(label), matching: find.byType(Card)),
+        );
+        final lab = tile('COBOL Lab');
+        final sheet = tile('Aide-mémoire');
+        expect(sheet.top, lab.top);
+        expect(sheet.size, lab.size);
+        expect(tile('Premier programme').left, lab.left);
+        expect(find.text('Commencer'), findsOneWidget);
+        expect(tester.takeException(), isNull);
+      });
+    }
+
+    testWidgets('« Continuer » annonce la leçon et l’ouvre', (tester) async {
+      _usePhone(tester);
+      final state = await _state();
+      final lesson = allLessons[3];
+      await state.addRecentLesson(lesson.id);
+      await tester.pumpWidget(_app(state, const DashboardPage()));
+      await tester.pumpAndSettle();
+      final button = find.widgetWithText(FilledButton, 'Continuer');
+      expect(
+        find.descendant(of: button, matching: find.text(lesson.title)),
+        findsOneWidget,
+      );
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(find.byType(LessonPage), findsOneWidget);
+    });
+  });
+
   group('Favoris', () {
     testWidgets('une leçon mise en favori apparaît puis se retire', (
       tester,
