@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
@@ -253,6 +254,76 @@ void main() {
   });
 
   group('COBOL Lab', () {
+    for (final scale in [1.0, 1.3, 2.0]) {
+      testWidgets('numéros en face des lignes, même repliées (x$scale)', (
+        tester,
+      ) async {
+        _usePhone(tester);
+        tester.platformDispatcher.textScaleFactorTestValue = scale;
+        addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+        final state = await _state();
+        final lines = [
+          for (var i = 1; i <= 120; i++)
+            switch (i % 4) {
+              0 => '',
+              1 =>
+                '    DISPLAY "Une ligne bien trop longue pour $i, vraiment".',
+              2 => 'ABCDEFGHIJKLMNOPQRSTUVWXYZ-ABCDEFGHIJKLMNOPQRSTUVWXYZ-$i',
+              _ => '    STOP RUN.',
+            },
+        ];
+        await state.updateLabEditorText(lines.join('\n'));
+        await tester.pumpWidget(_app(state, const LabPage()));
+
+        void checkAligned() {
+          final editable = tester
+              .state<EditableTextState>(find.byType(EditableText))
+              .renderEditable;
+          var offset = 0;
+          for (final (i, line) in lines.indexed) {
+            final caret = editable.localToGlobal(
+              editable
+                  .getLocalRectForCaret(TextPosition(offset: offset))
+                  .center,
+            );
+            final number = tester.getRect(
+              find.ancestor(
+                of: find.text('${i + 1}'),
+                matching: find.byWidgetPredicate(
+                  (w) => w is Container && w.alignment == Alignment.topRight,
+                ),
+              ),
+            );
+            expect(
+              number.top,
+              closeTo(caret.dy - editable.preferredLineHeight / 2, 1.5),
+              reason: 'ligne ${i + 1}',
+            );
+            offset += line.length + 1;
+          }
+        }
+
+        checkAligned();
+        await tester.drag(find.byType(TextField), const Offset(0, -900));
+        await tester.pumpAndSettle();
+        checkAligned();
+        expect(tester.takeException(), isNull);
+
+        // Le plus grand numéro tient dans la colonne.
+        final last = tester.renderObject<RenderParagraph>(
+          find.descendant(
+            of: find.text('120'),
+            matching: find.byType(RichText),
+          ),
+        );
+        expect(last.didExceedMaxLines, isFalse);
+        expect(
+          last.size.width,
+          greaterThanOrEqualTo(last.getMaxIntrinsicWidth(double.infinity)),
+        );
+      });
+    }
+
     testWidgets('sauvegarder sous un nom déjà pris demande confirmation', (
       tester,
     ) async {
