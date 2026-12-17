@@ -24,6 +24,8 @@ class _LabPageState extends State<LabPage> {
   );
   final ScrollController _editorScroll = ScrollController();
   final ScrollController _gutterScroll = ScrollController();
+  late final AppState _appState;
+  late final AppLifecycleListener _lifecycle;
 
   String _outputTitle = 'SORTIE';
   String _output = '';
@@ -74,14 +76,21 @@ class _LabPageState extends State<LabPage> {
       );
     });
     // Restaure le texte sauvegardé de l'éditeur.
-    final appState = context.read<AppState>();
-    if (appState.labEditorText.isNotEmpty) {
-      _controller.text = appState.labEditorText;
+    _appState = context.read<AppState>();
+    if (_appState.labEditorText.isNotEmpty) {
+      _controller.text = _appState.labEditorText;
     }
+    _lifecycle = AppLifecycleListener(
+      onStateChange: (state) {
+        if (state != AppLifecycleState.resumed) _appState.flushLabEditorText();
+      },
+    );
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
+    _appState.flushLabEditorText();
     _controller.dispose();
     _editorScroll.dispose();
     _gutterScroll.dispose();
@@ -195,7 +204,12 @@ class _LabPageState extends State<LabPage> {
             onPressed: () async {
               final name = nameController.text.trim();
               if (name.isEmpty) return;
-              await appState.saveCode(name: name, code: _controller.text);
+              final code = _controller.text;
+              if (appState.wouldOverwriteSavedCode(name: name, code: code) &&
+                  !await _confirmOverwrite(context, name)) {
+                return;
+              }
+              await appState.saveCode(name: name, code: code);
               if (context.mounted) {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
@@ -211,6 +225,31 @@ class _LabPageState extends State<LabPage> {
         ],
       ),
     );
+  }
+
+  /// Un autre code porte déjà ce nom : demande avant de l'effacer.
+  Future<bool> _confirmOverwrite(BuildContext context, String name) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Ce nom existe déjà'),
+        content: Text(
+          'Un autre code est sauvegardé sous « $name ». Le remplacer '
+          'l’effacera définitivement.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Changer de nom'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remplacer'),
+          ),
+        ],
+      ),
+    );
+    return confirmed ?? false;
   }
 
   Future<void> _exportCode() async {
@@ -267,7 +306,7 @@ class _LabPageState extends State<LabPage> {
   }
 
   void _persist() {
-    context.read<AppState>().updateLabEditorText(_controller.text);
+    _appState.editLabText(_controller.text);
   }
 
   @override
@@ -398,7 +437,11 @@ class _LabPageState extends State<LabPage> {
   }
 
   Widget _buildEditor(ColorScheme scheme) {
-    final lineHeight = 20.0;
+    // Même hauteur de ligne que l'éditeur, quelle que soit la taille de texte.
+    const fontSize = 13.0;
+    const heightFactor = 1.45;
+    final lineHeight =
+        MediaQuery.textScalerOf(context).scale(fontSize) * heightFactor;
     return TerminalFrame(
       title: 'ÉDITEUR — SOURCE.COB',
       scrollable: false,
@@ -411,25 +454,30 @@ class _LabPageState extends State<LabPage> {
             width: 40,
             child: SingleChildScrollView(
               controller: _gutterScroll,
-              child: Column(
-                children: [
-                  for (var i = 1; i <= _lineCount; i++)
-                    SizedBox(
-                      height: lineHeight,
-                      child: Padding(
-                        padding: const EdgeInsets.only(right: 8),
-                        child: Text(
-                          '$i',
-                          textAlign: TextAlign.right,
-                          style: TextStyle(
-                            fontFamily: 'monospace',
-                            fontSize: 12,
-                            color: scheme.primary.withValues(alpha: 0.45),
+              // Marge haute de l'éditeur.
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: ListenableBuilder(
+                listenable: _controller,
+                builder: (context, _) => Column(
+                  children: [
+                    for (var i = 1; i <= _lineCount; i++)
+                      SizedBox(
+                        height: lineHeight,
+                        child: Padding(
+                          padding: const EdgeInsets.only(right: 8),
+                          child: Text(
+                            '$i',
+                            textAlign: TextAlign.right,
+                            style: TextStyle(
+                              fontFamily: 'monospace',
+                              fontSize: 12,
+                              color: scheme.primary.withValues(alpha: 0.45),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
           ),
@@ -443,12 +491,13 @@ class _LabPageState extends State<LabPage> {
               maxLines: null,
               minLines: null,
               expands: true,
+              textAlignVertical: TextAlignVertical.top,
               keyboardType: TextInputType.multiline,
               textInputAction: TextInputAction.newline,
               style: const TextStyle(
                 fontFamily: 'monospace',
-                fontSize: 13,
-                height: 1.45,
+                fontSize: fontSize,
+                height: heightFactor,
               ),
               decoration: const InputDecoration(
                 border: InputBorder.none,

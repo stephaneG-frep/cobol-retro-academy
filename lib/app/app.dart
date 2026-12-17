@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_constants.dart';
+import '../core/utils/app_text_scaler.dart';
 import '../features/boot/boot_screen.dart';
 import 'app_state.dart';
 import 'routes.dart';
@@ -24,10 +25,15 @@ class CobolRetroAcademyApp extends StatelessWidget {
       ),
       onGenerateRoute: onGenerateRoute,
       builder: (context, child) {
-        // Applique la taille de texte configurable (accessibilité).
+        // Le réglage de l'application s'ajoute à celui de l'appareil.
+        final media = MediaQuery.of(context);
         return MediaQuery(
-          data: MediaQuery.of(context)
-              .copyWith(textScaler: TextScaler.linear(appState.textScale)),
+          data: media.copyWith(
+            textScaler: AppTextScaler(
+              system: media.textScaler,
+              factor: appState.textScale,
+            ),
+          ),
           child: child!,
         );
       },

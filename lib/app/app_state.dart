@@ -33,6 +33,8 @@ class AppState extends ChangeNotifier {
   /// Dernier code chargé automatiquement (exemple, exercice…) : tant qu'il
   /// n'est pas modifié, le remplacer ne fait rien perdre.
   String _labLoadedCode = AppConstants.defaultCode;
+  static const Duration _labWriteDelay = Duration(milliseconds: 600);
+  Timer? _labWriteTimer;
   bool _initialized = false;
 
   bool get initialized => _initialized;
@@ -199,7 +201,29 @@ class AppState extends ChangeNotifier {
 
   // --- Laboratoire ---
 
+  /// Suit la frappe dans l'éditeur : l'écriture sur le disque attend une
+  /// courte pause, voir [flushLabEditorText].
+  void editLabText(String text) {
+    _labEditorText = text;
+    _labWriteTimer?.cancel();
+    _labWriteTimer = Timer(_labWriteDelay, flushLabEditorText);
+  }
+
+  /// Écrit tout de suite la frappe en attente (application mise en
+  /// arrière-plan, Lab quitté…).
+  Future<void> flushLabEditorText() async {
+    if (_labWriteTimer == null) return;
+    _labWriteTimer!.cancel();
+    _labWriteTimer = null;
+    await _storage.writeString(
+      AppConstants.prefsKeyLabEditorText,
+      _labEditorText,
+    );
+  }
+
   Future<void> updateLabEditorText(String text) async {
+    _labWriteTimer?.cancel();
+    _labWriteTimer = null;
     _labEditorText = text;
     notifyListeners();
     await _storage.writeString(AppConstants.prefsKeyLabEditorText, text);
@@ -218,6 +242,10 @@ class AppState extends ChangeNotifier {
       _labEditorText != _labLoadedCode &&
       _labEditorText != AppConstants.defaultCode &&
       !_savedCodes.any((c) => c.code == _labEditorText);
+
+  /// Vrai si sauvegarder [code] sous [name] effacerait un autre code.
+  bool wouldOverwriteSavedCode({required String name, required String code}) =>
+      _savedCodes.any((c) => c.name == name && c.code != code);
 
   Future<void> saveCode({required String name, required String code}) async {
     final existing = _savedCodes.where((c) => c.name == name).toList();
