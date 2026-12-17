@@ -8,6 +8,7 @@ import '../../core/utils/code_export.dart';
 import '../../core/widgets/retro_widgets.dart';
 import '../../core/widgets/study_timer.dart';
 import 'cobol_validator.dart';
+import 'line_gutter.dart';
 import 'open_in_lab.dart';
 
 /// Laboratoire COBOL : éditeur pédagogique avec analyse, export et exemples.
@@ -95,14 +96,6 @@ class _LabPageState extends State<LabPage> {
     _editorScroll.dispose();
     _gutterScroll.dispose();
     super.dispose();
-  }
-
-  int get _lineCount {
-    var count = 1;
-    for (var i = 0; i < _controller.text.length; i++) {
-      if (_controller.text.codeUnitAt(i) == 10) count++;
-    }
-    return count;
   }
 
   void _runCheck() {
@@ -437,78 +430,73 @@ class _LabPageState extends State<LabPage> {
   }
 
   Widget _buildEditor(ColorScheme scheme) {
-    // Même hauteur de ligne que l'éditeur, quelle que soit la taille de texte.
-    const fontSize = 13.0;
-    const heightFactor = 1.45;
-    final lineHeight =
-        MediaQuery.textScalerOf(context).scale(fontSize) * heightFactor;
+    // Style complet, partagé par l'éditeur et la colonne des numéros.
+    final codeStyle = Theme.of(context).textTheme.bodyLarge!.merge(
+      const TextStyle(fontFamily: 'monospace', fontSize: 13, height: 1.45),
+    );
+    const padding = EdgeInsets.all(4);
+    const separator = 1.0;
+    const gap = 6.0;
+    const cursorWidth = 2.0;
     return TerminalFrame(
       title: 'ÉDITEUR — SOURCE.COB',
       scrollable: false,
       expand: true,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Numéros de ligne.
-          SizedBox(
-            width: 40,
-            child: SingleChildScrollView(
-              controller: _gutterScroll,
-              // Marge haute de l'éditeur.
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: ListenableBuilder(
-                listenable: _controller,
-                builder: (context, _) => Column(
-                  children: [
-                    for (var i = 1; i <= _lineCount; i++)
-                      SizedBox(
-                        height: lineHeight,
-                        child: Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: Text(
-                            '$i',
-                            textAlign: TextAlign.right,
-                            style: TextStyle(
-                              fontFamily: 'monospace',
-                              fontSize: 12,
-                              color: scheme.primary.withValues(alpha: 0.45),
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => ListenableBuilder(
+          listenable: _controller,
+          builder: (context, _) {
+            final gutterWidth = LineGutter.widthFor(context, _controller.text);
+            return Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                LineGutter(
+                  text: _controller.text,
+                  codeStyle: codeStyle,
+                  // Flutter réserve la place du curseur, plus un pixel.
+                  codeWidth:
+                      constraints.maxWidth -
+                      gutterWidth -
+                      separator -
+                      gap -
+                      padding.horizontal -
+                      cursorWidth -
+                      1,
+                  width: gutterWidth,
+                  controller: _gutterScroll,
+                  padding: padding.copyWith(left: 0, right: 0),
                 ),
-              ),
-            ),
-          ),
-          Container(width: 1, color: scheme.primary.withValues(alpha: 0.25)),
-          const SizedBox(width: 6),
-          // Zone d'édition.
-          Expanded(
-            child: TextField(
-              controller: _controller,
-              scrollController: _editorScroll,
-              maxLines: null,
-              minLines: null,
-              expands: true,
-              textAlignVertical: TextAlignVertical.top,
-              keyboardType: TextInputType.multiline,
-              textInputAction: TextInputAction.newline,
-              style: const TextStyle(
-                fontFamily: 'monospace',
-                fontSize: fontSize,
-                height: heightFactor,
-              ),
-              decoration: const InputDecoration(
-                border: InputBorder.none,
-                filled: false,
-                isDense: true,
-                contentPadding: EdgeInsets.all(4),
-              ),
-              onChanged: (_) => _persist(),
-            ),
-          ),
-        ],
+                Container(
+                  width: separator,
+                  color: scheme.primary.withValues(alpha: 0.25),
+                ),
+                const SizedBox(width: gap),
+                // Zone d'édition.
+                Expanded(
+                  child: TextField(
+                    controller: _controller,
+                    scrollController: _editorScroll,
+                    maxLines: null,
+                    minLines: null,
+                    expands: true,
+                    textAlignVertical: TextAlignVertical.top,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    cursorWidth: cursorWidth,
+                    style: codeStyle,
+                    decoration: const InputDecoration(
+                      border: InputBorder.none,
+                      filled: false,
+                      isDense: true,
+                      contentPadding: padding,
+                    ),
+                    onChanged: (_) => _persist(),
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
       ),
     );
   }
