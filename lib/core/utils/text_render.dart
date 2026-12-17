@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 ///
 /// Syntaxe supportée :
 /// - `` `code` `` → police monospace
-/// - `**gras**` → gras
+/// - `**gras**` → gras, qui peut contenir du code
 /// - `*italique*` → italique
 class TextRender {
   TextRender._();
@@ -31,7 +31,7 @@ class TextRender {
         } else {
           spans.add(
             TextSpan(
-              text: text.substring(i + 2, end),
+              children: _parseCode(text.substring(i + 2, end)),
               style: const TextStyle(fontWeight: FontWeight.bold),
             ),
           );
@@ -74,5 +74,19 @@ class TextRender {
     }
     flush();
     return spans;
+  }
+
+  /// Dans le gras, seul le code est reconnu : `*` y reste une multiplication.
+  static List<TextSpan> _parseCode(String text) {
+    final pieces = text.split('`');
+    if (pieces.length.isEven) return [TextSpan(text: text)];
+    return [
+      for (final (i, piece) in pieces.indexed)
+        if (piece.isNotEmpty)
+          TextSpan(
+            text: piece,
+            style: i.isOdd ? const TextStyle(fontFamily: 'monospace') : null,
+          ),
+    ];
   }
 }

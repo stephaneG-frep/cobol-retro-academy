@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../../app/app_state.dart';
 import '../../core/models/models.dart';
+import '../../core/widgets/lesson_text.dart';
 import '../../core/widgets/retro_widgets.dart';
 import '../../core/widgets/study_timer.dart';
 import '../../data/content/content_catalog.dart';
@@ -113,7 +114,11 @@ class _LessonPageState extends State<LessonPage> {
             // --- Syntaxe ---
             if (lesson.syntax != null) ...[
               _SectionHeader('SYNTAXE', Icons.code),
-              CodeBlock(code: lesson.syntax!, title: 'SYNTAXE'),
+              // Sans bloc ```, la syntaxe est entièrement du code.
+              if (lesson.syntax!.contains('```'))
+                LessonText(lesson.syntax!, codeTitle: 'SYNTAXE')
+              else
+                CodeBlock(code: lesson.syntax!.trimRight(), title: 'SYNTAXE'),
               const SizedBox(height: 16),
             ],
 
@@ -131,25 +136,32 @@ class _LessonPageState extends State<LessonPage> {
             // --- Ligne par ligne ---
             if (lesson.lineByLine != null) ...[
               _SectionHeader('EXPLICATION LIGNE PAR LIGNE', Icons.list_alt),
-              RetroText(lesson.lineByLine!),
+              LessonText(lesson.lineByLine!, codeTitle: 'TERMINAL'),
               const SizedBox(height: 16),
             ],
 
             // --- Résultat attendu ---
             if (lesson.expectedOutput != null) ...[
               _SectionHeader('RÉSULTAT ATTENDU', Icons.output),
-              TerminalFrame(
-                title: 'SORTIE',
-                padding: const EdgeInsets.all(12),
-                child: Text(
-                  lesson.expectedOutput!,
-                  style: const TextStyle(
-                    fontFamily: 'monospace',
-                    fontSize: 13.5,
-                    height: 1.5,
+              // Un accent grave signale une phrase, pas une sortie brute.
+              if (lesson.expectedOutput!.contains('`'))
+                RetroPanel(
+                  padding: const EdgeInsets.all(12),
+                  child: RetroText(lesson.expectedOutput!),
+                )
+              else
+                TerminalFrame(
+                  title: 'SORTIE',
+                  padding: const EdgeInsets.all(12),
+                  child: Text(
+                    lesson.expectedOutput!,
+                    style: const TextStyle(
+                      fontFamily: 'monospace',
+                      fontSize: 13.5,
+                      height: 1.5,
+                    ),
                   ),
                 ),
-              ),
               const SizedBox(height: 16),
             ],
 
@@ -168,7 +180,7 @@ class _LessonPageState extends State<LessonPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    RetroText(lesson.exercisePrompt!),
+                    LessonText(lesson.exercisePrompt!),
                     if (lesson.hint != null) ...[
                       const SizedBox(height: 12),
                       if (_hintVisible)
@@ -190,11 +202,20 @@ class _LessonPageState extends State<LessonPage> {
             if (lesson.solution != null) ...[
               _SectionHeader('SOLUTION', Icons.key),
               if (_solutionVisible)
-                CodeBlock(
-                  code: lesson.solution!,
-                  title: 'SOLUTION.COB',
-                  highlightPatterns: kCobolKeywords,
-                )
+                if (lesson.solution!.contains('PROGRAM-ID'))
+                  CodeBlock(
+                    code: lesson.solution!,
+                    title: 'SOLUTION.COB',
+                    highlightPatterns: kCobolKeywords,
+                  )
+                else
+                  RetroPanel(
+                    padding: const EdgeInsets.all(12),
+                    child: LessonText(
+                      lesson.solution!,
+                      highlightPatterns: kCobolKeywords,
+                    ),
+                  )
               else
                 SizedBox(
                   width: double.infinity,

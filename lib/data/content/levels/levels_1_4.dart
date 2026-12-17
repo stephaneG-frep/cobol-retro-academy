@@ -41,9 +41,10 @@ const List<Level> levelsGroup1_4 = <Level>[
             'rouvrir le cahier des années plus tard et savoir immédiatement de '
             'quoi il s\u2019agit, sans lire une seule ligne de code.',
         syntax:
+            '```\n'
             'IDENTIFICATION DIVISION.\n'
             'PROGRAM-ID. NOM-DU-PROGRAMME.\n'
-            '\n'
+            '```\n'
             'Mentions facultatives :\n'
             '```\n'
             'AUTHOR. VOTRE-NOM.\n'
@@ -122,7 +123,9 @@ const List<Level> levelsGroup1_4 = <Level>[
             'qui sert au compilateur. Le nom du fichier, c\u2019est l\u2019étiquette du '
             'dossier dans l\u2019armoire : pratique, mais pas officiel.',
         syntax:
+            '```\n'
             'PROGRAM-ID. NOM-DU-PROGRAMME.\n'
+            '```\n'
             'Exemples de noms valides :\n'
             '```\n'
             '    PROGRAM-ID. BONJOUR.\n'
@@ -1347,7 +1350,10 @@ const List<Level> levelsGroup1_4 = <Level>[
             'donnez l\u2019expression et elle écrit le résultat dans la case que '
             'vous indiquez, à gauche du signe `=`.',
         syntax:
+            '```\n'
             'COMPUTE variable = expression.\n'
+            '```\n'
+            'Exemples :\n'
             '```\n'
             '    COMPUTE TOTAL = PRIX + TAXE.\n'
             '    COMPUTE MOYENNE = (A + B) / 2.\n'

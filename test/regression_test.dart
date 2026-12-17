@@ -8,6 +8,7 @@ import 'package:cobol_retro_academy/app/app.dart';
 import 'package:cobol_retro_academy/app/app_state.dart';
 import 'package:cobol_retro_academy/app/routes.dart';
 import 'package:cobol_retro_academy/app/theme/app_theme.dart';
+import 'package:cobol_retro_academy/core/utils/fenced_text.dart';
 import 'package:cobol_retro_academy/core/widgets/retro_widgets.dart';
 import 'package:cobol_retro_academy/core/widgets/study_timer.dart';
 import 'package:cobol_retro_academy/data/content/content_catalog.dart';
@@ -47,6 +48,61 @@ double _contrast(Color a, Color b) {
 }
 
 void main() {
+  group('Textes des leçons', () {
+    test('les blocs ``` sont séparés du texte, indentation gardée', () {
+      expect(splitFences('Avant :\n```\n    A.\n\n    B.\n```\nAprès.'), [
+        (isCode: false, text: 'Avant :'),
+        (isCode: true, text: '    A.\n\n    B.'),
+        (isCode: false, text: 'Après.'),
+      ]);
+      expect(splitFences('Sans code.'), [(isCode: false, text: 'Sans code.')]);
+    });
+
+    test('chaque bloc ``` ouvert est refermé', () {
+      for (final l in allLessons) {
+        for (final text in [
+          l.explanation,
+          l.syntax,
+          l.lineByLine,
+          l.exercisePrompt,
+          l.solution,
+        ]) {
+          expect(
+            '```'.allMatches(text ?? '').length.isEven,
+            true,
+            reason: l.id,
+          );
+        }
+      }
+    });
+
+    testWidgets('aucune leçon n’affiche de ``` ni de ** bruts', (tester) async {
+      tester.view.physicalSize = const Size(400, 12000);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final state = await _state();
+      for (final lesson in allLessons) {
+        await tester.pumpWidget(
+          _app(state, LessonPage(key: ValueKey(lesson.id), lesson: lesson)),
+        );
+        await tester.pump();
+        final reveal = find.text('Afficher la solution');
+        if (lesson.solution != null) {
+          await tester.tap(reveal);
+          await tester.pump();
+        }
+        expect(find.text('RÉSUMÉ'), findsOneWidget, reason: lesson.id);
+        for (final t in tester.widgetList<RichText>(find.byType(RichText))) {
+          final shown = t.text.toPlainText();
+          expect(shown, isNot(contains('`')), reason: lesson.id);
+          expect(shown, isNot(contains('**')), reason: lesson.id);
+          expect(shown, isNot(contains(r'\n')), reason: lesson.id);
+        }
+        expect(tester.takeException(), isNull, reason: lesson.id);
+      }
+    });
+  });
+
   group('Accueil', () {
     for (final scale in [1.0, 2.0]) {
       testWidgets('accès rapide en grille régulière (texte x$scale)', (
