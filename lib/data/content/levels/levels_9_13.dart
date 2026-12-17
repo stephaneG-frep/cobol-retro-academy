@@ -402,7 +402,9 @@ const List<Level> levelsGroup9_13 = <Level>[
             "sont bien écrites sur le disque. On peut ouvrir plusieurs fichiers "
             "dans la même instruction OPEN.\n"
             "Le mode **EXTEND** est précieux pour les journaux : on ne détruit "
-            "jamais les données existantes.",
+            "jamais les données existantes. Si le fichier peut ne pas encore "
+            "exister, déclarez-le avec **SELECT OPTIONAL** : il sera créé à la "
+            "première ouverture.",
         analogy:
             "OPEN et CLOSE, c'est ouvrir et fermer le magasin. Le mode "
             "d'ouverture, c'est le type de ticket d'accès : INPUT, on ne peut "
@@ -424,7 +426,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "ENVIRONMENT DIVISION.\n"
             "INPUT-OUTPUT SECTION.\n"
             "FILE-CONTROL.\n"
-            "    SELECT FICHIER-JOURNAL\n"
+            "    SELECT OPTIONAL FICHIER-JOURNAL\n"
             "        ASSIGN TO \"journal.txt\"\n"
             "        ORGANIZATION IS LINE SEQUENTIAL\n"
             "        FILE STATUS IS STATUT-FICHIER.\n"
@@ -436,7 +438,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "01 STATUT-FICHIER PIC XX.\n"
             "PROCEDURE DIVISION.\n"
             "    OPEN EXTEND FICHIER-JOURNAL.\n"
-            "    IF STATUT-FICHIER NOT = \"00\"\n"
+            "    IF STATUT-FICHIER NOT = \"00\" AND STATUT-FICHIER NOT = \"05\"\n"
             "        DISPLAY \"Ouverture impossible, code: \" STATUT-FICHIER\n"
             "        STOP RUN\n"
             "    END-IF.\n"
@@ -450,13 +452,16 @@ const List<Level> levelsGroup9_13 = <Level>[
             "STATUT-FICHIER un code de deux caractères après chaque opération.\n"
             "**OPEN EXTEND FICHIER-JOURNAL.** : ajoute sans détruire ce qui "
             "existe déjà.\n"
-            "**IF STATUT-FICHIER NOT = \"00\"** : le code 00 signifie succès ; "
+            "**SELECT OPTIONAL** : le fichier peut être absent ; sans ce mot, la "
+            "première ouverture échouerait avec le code 35.\n"
+            "**IF STATUT-FICHIER NOT = \"00\" AND ...** : 00 signifie succès, "
+            "05 signifie que le fichier n'existait pas et vient d'être créé ; "
             "tout autre code est une erreur qu'on signale.\n"
             "**WRITE ENREG-JOURNAL.** : ajoute l'enregistrement en fin de "
             "fichier.\n"
             "**CLOSE FICHIER-JOURNAL.** : ferme proprement le fichier.",
         expectedOutput:
-            "Après deux exécutions, journal.txt contient deux lignes "
+            "Chaque exécution affiche `Ligne ajoutee`. Après deux exécutions, journal.txt contient deux lignes "
             "identiques `Nouvelle entree de journal` : les données précédentes "
             "n'ont pas été effacées.",
         commonErrors: <String>[
@@ -477,7 +482,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "ENVIRONMENT DIVISION.\n"
             "INPUT-OUTPUT SECTION.\n"
             "FILE-CONTROL.\n"
-            "    SELECT FICHIER-JOURNAL\n"
+            "    SELECT OPTIONAL FICHIER-JOURNAL\n"
             "        ASSIGN TO \"journal.txt\"\n"
             "        ORGANIZATION IS LINE SEQUENTIAL.\n"
             "DATA DIVISION.\n"
@@ -643,6 +648,10 @@ const List<Level> levelsGroup9_13 = <Level>[
             "nécessite un fichier ouvert en **I-O** et un READ effectué juste "
             "avant. Le nouvel enregistrement doit avoir exactement la même "
             "longueur.\n"
+            "REWRITE demande des enregistrements de longueur fixe : on déclare "
+            "donc le fichier **ORGANIZATION IS SEQUENTIAL**. Avec LINE "
+            "SEQUENTIAL (fichier texte, lignes de longueur variable), "
+            "plusieurs versions de GnuCOBOL refusent la compilation.\n"
             "Pour un fichier séquentiel, on ne peut pas modifier n'importe "
             "quel enregistrement : il faut parcourir le fichier, repérer la "
             "cible, puis utiliser REWRITE à ce moment précis.",
@@ -672,8 +681,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "INPUT-OUTPUT SECTION.\n"
             "FILE-CONTROL.\n"
             "    SELECT FICHIER-CLIENTS\n"
-            "        ASSIGN TO \"clients.txt\"\n"
-            "        ORGANIZATION IS LINE SEQUENTIAL\n"
+            "        ASSIGN TO \"clients.dat\"\n"
+            "        ORGANIZATION IS SEQUENTIAL\n"
             "        FILE STATUS IS STATUT-FICHIER.\n"
             "DATA DIVISION.\n"
             "FILE SECTION.\n"
@@ -684,6 +693,11 @@ const List<Level> levelsGroup9_13 = <Level>[
             "WORKING-STORAGE SECTION.\n"
             "01 STATUT-FICHIER PIC XX.\n"
             "PROCEDURE DIVISION.\n"
+            "    OPEN OUTPUT FICHIER-CLIENTS.\n"
+            "    MOVE 1 TO CODE-CLIENT.\n"
+            "    MOVE \"DUPONT\" TO NOM-CLIENT.\n"
+            "    WRITE ENREG-CLIENT.\n"
+            "    CLOSE FICHIER-CLIENTS.\n"
             "    OPEN I-O FICHIER-CLIENTS.\n"
             "    READ FICHIER-CLIENTS\n"
             "        AT END DISPLAY \"Fichier vide\"\n"
@@ -691,11 +705,13 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    IF CODE-CLIENT = 00001\n"
             "        MOVE \"MARTIN\" TO NOM-CLIENT\n"
             "        REWRITE ENREG-CLIENT\n"
-            "        DISPLAY \"Enregistrement corrige\"\n"
+            "        DISPLAY \"Enregistrement corrige: \" ENREG-CLIENT\n"
             "    END-IF.\n"
             "    CLOSE FICHIER-CLIENTS.\n"
             "    STOP RUN.",
         lineByLine:
+            "**OPEN OUTPUT ... WRITE ... CLOSE** : crée clients.dat avec un "
+            "premier client, DUPONT.\n"
             "**OPEN I-O FICHIER-CLIENTS.** : ouverture lecture/écriture, "
             "indispensable pour REWRITE.\n"
             "**READ FICHIER-CLIENTS** : lit l'enregistrement cible ; REWRITE "
@@ -707,20 +723,22 @@ const List<Level> levelsGroup9_13 = <Level>[
             "version corrigée, à la même position.",
         expectedOutput:
             "Le premier enregistrement du fichier est remplacé : son nom "
-            "devient `MARTIN`, son code ne change pas. Le programme affiche "
-            "`Enregistrement corrige`.",
+            "passe de DUPONT à `MARTIN`, son code ne change pas. Le programme "
+            "affiche `Enregistrement corrige: 00001MARTIN`.",
         commonErrors: <String>[
           "Utiliser WRITE sur un fichier ouvert en I-O : l'ajout n'est pas "
               "autorisé dans ce mode.",
           "Utiliser REWRITE sans avoir lu l'enregistrement juste avant.",
           "Modifier la longueur de l'enregistrement entre le READ et le "
               "REWRITE : c'est une erreur.",
+          "Utiliser REWRITE sur un fichier LINE SEQUENTIAL : choisissez "
+              "SEQUENTIAL.",
         ],
         exercisePrompt:
-            "Écrivez un programme qui lit le fichier articles.txt, change le "
-            "prix du premier article à 999 et réécrit l'enregistrement.",
+            "Écrivez un programme qui crée articles.dat avec un article, puis "
+            "le rouvre, change le prix à 999 et réécrit l'enregistrement.",
         hint:
-            "Ouvrez en I-O, lisez le premier enregistrement, faites un MOVE "
+            "Créez le fichier avec OUTPUT et WRITE, fermez-le. Rouvrez-le en I-O, lisez le premier enregistrement, faites un MOVE "
             "sur le champ du prix, puis REWRITE.",
         solution:
             "IDENTIFICATION DIVISION.\n"
@@ -729,8 +747,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "INPUT-OUTPUT SECTION.\n"
             "FILE-CONTROL.\n"
             "    SELECT FICHIER-ARTICLES\n"
-            "        ASSIGN TO \"articles.txt\"\n"
-            "        ORGANIZATION IS LINE SEQUENTIAL.\n"
+            "        ASSIGN TO \"articles.dat\"\n"
+            "        ORGANIZATION IS SEQUENTIAL.\n"
             "DATA DIVISION.\n"
             "FILE SECTION.\n"
             "FD FICHIER-ARTICLES.\n"
@@ -740,6 +758,13 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    05 QUANTITE-ART     PIC 9(4).\n"
             "    05 PRIX-ART         PIC 9(3)V99.\n"
             "PROCEDURE DIVISION.\n"
+            "    OPEN OUTPUT FICHIER-ARTICLES.\n"
+            "    MOVE \"REF00001\" TO REF-ARTICLE.\n"
+            "    MOVE \"CLAVIER\" TO DESIGNATION-ART.\n"
+            "    MOVE 10 TO QUANTITE-ART.\n"
+            "    MOVE 49.90 TO PRIX-ART.\n"
+            "    WRITE ENREG-ARTICLE.\n"
+            "    CLOSE FICHIER-ARTICLES.\n"
             "    OPEN I-O FICHIER-ARTICLES.\n"
             "    READ FICHIER-ARTICLES\n"
             "        AT END DISPLAY \"Fichier vide\"\n"
@@ -936,7 +961,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "lot et tout le monde utilise la même version corrigée, sans "
             "redessiner chaque page.",
         syntax:
-            "Copybook client.cpy :\n"
+            "Copybook CLIENT.cpy :\n"
             "```\n"
             "01 ENREG-CLIENT.\n"
             "    05 CODE-CLIENT    PIC 9(5).\n"
@@ -969,15 +994,21 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    WRITE ENREG-CLIENT.\n"
             "    CLOSE FICHIER-CLIENTS.\n"
             "    DISPLAY \"Copybook utilise\".\n"
-            "    STOP RUN.",
+            "    STOP RUN.\n"
+            "\n"
+            "*> ===== Fichier CLIENT.cpy (à enregistrer à part) =====\n"
+            "01 ENREG-CLIENT.\n"
+            "    05 CODE-CLIENT    PIC 9(5).\n"
+            "    05 NOM-CLIENT     PIC X(20).",
         lineByLine:
             "**COPY CLIENT.** : remplace cette ligne par le contenu du fichier "
-            "CLIENT.CPY au moment de la compilation. Le niveau 01 ENREG-CLIENT "
+            "CLIENT.cpy au moment de la compilation (sous Linux, respectez les "
+            "majuscules du nom). Le niveau 01 ENREG-CLIENT "
             "et ses champs proviennent donc du copybook.\n"
             "Le compilateur cherche le copybook dans le dossier courant ou dans "
             "les dossiers indiqués par l'option `-I` :\n"
             "```\n"
-            "cobc -x -I dossier-copies programme.cob\n"
+            "cobc -x -free -I dossier-copies programme.cob\n"
             "```\n"
             "**MOVE 00042 TO CODE-CLIENT.** : remplit un champ défini par le "
             "copybook.",
@@ -991,21 +1022,12 @@ const List<Level> levelsGroup9_13 = <Level>[
               "l'utilisent doivent être recompilés.",
         ],
         exercisePrompt:
-            "Créez un copybook eleve.cpy (numéro, nom, prénom) et écrivez un "
+            "Créez un copybook ELEVE.cpy (numéro, nom, prénom) et écrivez un "
             "programme qui crée un fichier eleves.txt en l'utilisant.",
         hint:
             "Placez le COPY dans la FILE SECTION sous le FD, ou dans "
             "WORKING-STORAGE SECTION pour une simple zone de données.",
         solution:
-            "Fichier eleve.cpy :\n"
-            "```\n"
-            "01 ENREG-ELEVE.\n"
-            "    05 NUMERO-ELEVE   PIC 9(4).\n"
-            "    05 NOM-ELEVE      PIC X(20).\n"
-            "    05 PRENOM-ELEVE   PIC X(15).\n"
-            "```\n"
-            "Programme principal :\n"
-            "```\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. CREER-ELEVE.\n"
             "ENVIRONMENT DIVISION.\n"
@@ -1026,7 +1048,12 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    WRITE ENREG-ELEVE.\n"
             "    CLOSE FICHIER-ELEVES.\n"
             "    STOP RUN.\n"
-            "```",
+            "\n"
+            "*> ===== Fichier ELEVE.cpy (à enregistrer à part) =====\n"
+            "01 ENREG-ELEVE.\n"
+            "    05 NUMERO-ELEVE   PIC 9(4).\n"
+            "    05 NOM-ELEVE      PIC X(20).\n"
+            "    05 PRENOM-ELEVE   PIC X(15).",
         summary:
             "COPY insère un copybook partagé dans le programme à la "
             "compilation. Un seul source, plusieurs programmes : c'est la "
@@ -1081,8 +1108,9 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    END-CALL.\n"
             "    DISPLAY \"Resultat: \" RESULTAT.\n"
             "    STOP RUN.\n"
+            "END PROGRAM PROGRAMME-PRINCIPAL.\n"
             "\n"
-            "* Fichier separe : sous_programme.cob\n"
+            "*> Sous-programme (ici à la suite, ou dans son propre fichier)\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. SOUS-PROGRAMME.\n"
             "DATA DIVISION.\n"
@@ -1092,7 +1120,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "01 PARAM-R PIC 9(4).\n"
             "PROCEDURE DIVISION USING PARAM-A PARAM-B PARAM-R.\n"
             "    COMPUTE PARAM-R = PARAM-A + PARAM-B.\n"
-            "    GOBACK.",
+            "    GOBACK.\n"
+            "END PROGRAM SOUS-PROGRAMME.",
         lineByLine:
             "**CALL \"SOUS-PROGRAMME\" USING A B RESULTAT** : le programme "
             "principal appelle le sous-programme SOUS-PROGRAMME et lui passe "
@@ -1104,12 +1133,13 @@ const List<Level> levelsGroup9_13 = <Level>[
             "zones du CALL.\n"
             "**GOBACK.** : rend la main au programme appelant, sans terminer "
             "le programme.\n"
-            "Compilation des deux sources ensemble :\n"
+            "**END PROGRAM** : sépare les programmes écrits dans un même fichier.\n"
+            "Si vous les rangez dans deux fichiers, compilez-les ensemble :\n"
             "```\n"
-            "cobc -x -o principal programme_principal.cob sous_programme.cob\n"
+            "cobc -x -free -o principal programme_principal.cob sous_programme.cob\n"
             "```",
         expectedOutput:
-            "`Resultat: 42` : le sous-programme a additionné 15 et 27 puis a "
+            "`Resultat: 0042` : le sous-programme a additionné 15 et 27 puis a "
             "rangé le résultat dans RESULTAT.",
         commonErrors: <String>[
           "Mettre STOP RUN dans le sous-programme : cela arrête tout le "
@@ -1125,8 +1155,6 @@ const List<Level> levelsGroup9_13 = <Level>[
             "Copiez la structure de l'exemple et remplacez l'addition par un "
             "COMPUTE avec multiplication.",
         solution:
-            "Programme principal :\n"
-            "```\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. ESSAI-MULTIPLIER.\n"
             "DATA DIVISION.\n"
@@ -1138,9 +1166,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    CALL \"MULTIPLIER\" USING X Y PRODUIT END-CALL.\n"
             "    DISPLAY \"6 x 7 = \" PRODUIT.\n"
             "    STOP RUN.\n"
-            "```\n"
-            "Sous-programme multiplier.cob :\n"
-            "```\n"
+            "END PROGRAM ESSAI-MULTIPLIER.\n"
+            "\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. MULTIPLIER.\n"
             "DATA DIVISION.\n"
@@ -1151,7 +1178,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "PROCEDURE DIVISION USING PARAM-X PARAM-Y PARAM-P.\n"
             "    COMPUTE PARAM-P = PARAM-X * PARAM-Y.\n"
             "    GOBACK.\n"
-            "```",
+            "END PROGRAM MULTIPLIER.",
         summary:
             "CALL invoque un sous-programme et USING transmet les données. "
             "Le sous-programme se termine par GOBACK et peut modifier les "
@@ -1196,6 +1223,19 @@ const List<Level> levelsGroup9_13 = <Level>[
             "```",
         example:
             "IDENTIFICATION DIVISION.\n"
+            "PROGRAM-ID. FACTURE.\n"
+            "DATA DIVISION.\n"
+            "WORKING-STORAGE SECTION.\n"
+            "01 MONTANT PIC 9(5)V99 VALUE 100.00.\n"
+            "01 TAUX    PIC 9V99 VALUE 0.20.\n"
+            "01 TOTAL   PIC 9(5)V99.\n"
+            "PROCEDURE DIVISION.\n"
+            "    CALL \"REMISE-CALCUL\" USING MONTANT TAUX TOTAL.\n"
+            "    DISPLAY \"Total apres remise: \" TOTAL.\n"
+            "    STOP RUN.\n"
+            "END PROGRAM FACTURE.\n"
+            "\n"
+            "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. REMISE-CALCUL.\n"
             "DATA DIVISION.\n"
             "LINKAGE SECTION.\n"
@@ -1207,19 +1247,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    COMPUTE MONTANT-FINAL =\n"
             "        MONTANT-ENTREE * (1 - TAUX-REMISE).\n"
             "    GOBACK.\n"
-            "\n"
-            "* Programme appelant :\n"
-            "IDENTIFICATION DIVISION.\n"
-            "PROGRAM-ID. FACTURE.\n"
-            "DATA DIVISION.\n"
-            "WORKING-STORAGE SECTION.\n"
-            "01 MONTANT PIC 9(5)V99 VALUE 100.00.\n"
-            "01 TAUX    PIC 9V99 VALUE 0.20.\n"
-            "01 TOTAL   PIC 9(5)V99.\n"
-            "PROCEDURE DIVISION.\n"
-            "    CALL \"REMISE-CALCUL\" USING MONTANT TAUX TOTAL.\n"
-            "    DISPLAY \"Total apres remise: \" TOTAL.\n"
-            "    STOP RUN.",
+            "END PROGRAM REMISE-CALCUL.",
         lineByLine:
             "**LINKAGE SECTION.** : décrit les zones reçues du programme "
             "appelant ; aucune n'est initialisée à la déclaration.\n"
@@ -1232,7 +1260,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "**GOBACK.** : retour au programme appelant, qui peut afficher "
             "le résultat.",
         expectedOutput:
-            "`Total apres remise: 80.00` : 100 moins 20 % de remise.",
+            "`Total apres remise: 00080.00` : 100 moins 20 % de remise.",
         commonErrors: <String>[
           "Initialiser des variables de la LINKAGE SECTION au niveau de la "
               "déclaration : c'est interdit.",
@@ -1248,21 +1276,6 @@ const List<Level> levelsGroup9_13 = <Level>[
             "TTC = HT * (1 + taux). Utilisez deux paramètres d'entrée et un "
             "paramètre de sortie.",
         solution:
-            "Sous-programme tva_calcul.cob :\n"
-            "```\n"
-            "IDENTIFICATION DIVISION.\n"
-            "PROGRAM-ID. TVA-CALCUL.\n"
-            "DATA DIVISION.\n"
-            "LINKAGE SECTION.\n"
-            "01 MONTANT-HT   PIC 9(5)V99.\n"
-            "01 TAUX-TVA     PIC 9V99.\n"
-            "01 MONTANT-TTC  PIC 9(5)V99.\n"
-            "PROCEDURE DIVISION USING MONTANT-HT TAUX-TVA MONTANT-TTC.\n"
-            "    COMPUTE MONTANT-TTC = MONTANT-HT * (1 + TAUX-TVA).\n"
-            "    GOBACK.\n"
-            "```\n"
-            "Programme principal :\n"
-            "```\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. FACTURE-TTC.\n"
             "DATA DIVISION.\n"
@@ -1274,7 +1287,19 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    CALL \"TVA-CALCUL\" USING HT TVA TTC.\n"
             "    DISPLAY \"Montant TTC: \" TTC.\n"
             "    STOP RUN.\n"
-            "```",
+            "END PROGRAM FACTURE-TTC.\n"
+            "\n"
+            "IDENTIFICATION DIVISION.\n"
+            "PROGRAM-ID. TVA-CALCUL.\n"
+            "DATA DIVISION.\n"
+            "LINKAGE SECTION.\n"
+            "01 MONTANT-HT   PIC 9(5)V99.\n"
+            "01 TAUX-TVA     PIC 9V99.\n"
+            "01 MONTANT-TTC  PIC 9(5)V99.\n"
+            "PROCEDURE DIVISION USING MONTANT-HT TAUX-TVA MONTANT-TTC.\n"
+            "    COMPUTE MONTANT-TTC = MONTANT-HT * (1 + TAUX-TVA).\n"
+            "    GOBACK.\n"
+            "END PROGRAM TVA-CALCUL.",
         summary:
             "La LINKAGE SECTION décrit les paramètres reçus. Le passage est "
             "par référence : modifier un paramètre dans le sous-programme "
@@ -1311,8 +1336,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "Code de retour avec CANCEL :\n"
             "```\n"
             "CALL \"MODULE-VALIDATION\" USING DONNEE CODE-RETOUR\n"
-            "CANCEL \"MODULE-VALIDATION\"\n"
             "END-CALL.\n"
+            "CANCEL \"MODULE-VALIDATION\".\n"
             "IF CODE-RETOUR NOT = 0\n"
             "    DISPLAY \"Validation refusee\"\n"
             "    STOP RUN\n"
@@ -1344,8 +1369,9 @@ const List<Level> levelsGroup9_13 = <Level>[
             "\n"
             "REFUSER.\n"
             "    DISPLAY \"Commande refusee, code: \" CODE-RETOUR.\n"
+            "END PROGRAM GESTION-COMMANDE.\n"
             "\n"
-            "* Module VALIDER-COMMANDE (fichier separe) :\n"
+            "*> Module VALIDER-COMMANDE\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. VALIDER-COMMANDE.\n"
             "DATA DIVISION.\n"
@@ -1360,7 +1386,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    ELSE\n"
             "        MOVE 0 TO P-CODE-RETOUR\n"
             "    END-IF.\n"
-            "    GOBACK.",
+            "    GOBACK.\n"
+            "END PROGRAM VALIDER-COMMANDE.",
         lineByLine:
             "**CALL \"VALIDER-COMMANDE\" USING CODE-PRODUIT QUANTITE "
             "CODE-RETOUR** : le principal délègue la validation à un module "
@@ -1375,8 +1402,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "**GOBACK.** : le module rend la main, le principal continue.",
         expectedOutput:
             "Avec une quantité de 10, le programme affiche `Commande livree`. "
-            "Avec une quantité nulle, il afficherait `Commande refusee, "
-            "code: 1`.",
+            "Avec une quantité nulle, la commande serait refusée "
+            "avec le code 1.",
         commonErrors: <String>[
           "Créer un module énorme qui fait tout : on perd l'intérêt de la "
               "modularité.",
@@ -1407,12 +1434,12 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    END-IF.\n"
             "    GOBACK.\n"
             "\n"
-            "Dans GESTION-COMMANDE, ajoutez après le premier CALL :\n"
-            "```\n"
-            "    CALL \"VALIDER-STOCK\"\n"
-            "        USING CODE-PRODUIT QUANTITE CODE-RETOUR\n"
-            "    END-CALL.\n"
-            "```",
+            "*> Dans GESTION-COMMANDE, ajoutez après le premier CALL :\n"
+            "*>     IF CODE-RETOUR = 0\n"
+            "*>         CALL \"VALIDER-STOCK\"\n"
+            "*>             USING CODE-PRODUIT QUANTITE CODE-RETOUR\n"
+            "*>         END-CALL\n"
+            "*>     END-IF.",
         summary:
             "Un programme modulaire répartit les responsabilités dans des "
             "sous-programmes qui communiquent par CALL/USING et renvoient un "
@@ -1494,8 +1521,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "Chaque paragraphe a un nom explicite et ne fait qu'une chose. "
             "Le programme se lit du haut vers le bas, sans saut de GO TO.",
         expectedOutput:
-            "Le programme affiche `Debut du traitement`, `Facture traitee: "
-            "1`, `Fin du traitement` et `Total: 1`.",
+            "Le programme affiche `Debut du traitement`, "
+            "`Facture traitee: 0001`, `Fin du traitement` et `Total: 0001`.",
         commonErrors: <String>[
           "Utiliser GO TO pour se promener dans le code : illisible et "
               "fragile.",
@@ -2116,19 +2143,13 @@ const List<Level> levelsGroup9_13 = <Level>[
             "appels. Le central et la langue sont deux choses distinctes.",
         syntax: null,
         example:
-            "Un programme COBOL est identique en syntaxe sur mainframe : la "
-            "différence est l'environnement (compileur Enterprise COBOL, "
-            "système z/OS) :\n"
-            "```\n"
+            "*> Sur mainframe, la syntaxe COBOL est la même.\n"
+            "*> Seul l'environnement change (Enterprise COBOL, z/OS).\n"
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. BONJOUR-Z.\n"
             "PROCEDURE DIVISION.\n"
             "    DISPLAY \"Bonjour depuis le mainframe\".\n"
-            "    STOP RUN.\n"
-            "```\n"
-            "Ce programme est compilé et exécuté par les outils du "
-            "mainframe, mais il n'utilise aucune instruction spécifique au "
-            "mainframe : c'est toujours du COBOL.",
+            "    STOP RUN.",
         lineByLine:
             "**IDENTIFICATION DIVISION. / PROGRAM-ID. / PROCEDURE DIVISION.** : "
             "la même structure qu'avec GnuCOBOL. Le langage ne change pas.\n"
@@ -2824,7 +2845,7 @@ const List<Level> levelsGroup9_13 = <Level>[
         example:
             "IDENTIFICATION DIVISION.\n"
             "PROGRAM-ID. ANCIEN-PROG.\n"
-            "* Programme historique : mise a jour des soldes.\n"
+            "*> Programme historique : mise a jour des soldes.\n"
             "DATA DIVISION.\n"
             "WORKING-STORAGE SECTION.\n"
             "01 WS-SOLDE PIC S9(7)V99 VALUE ZERO.\n"
@@ -2840,7 +2861,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    MOVE \"Solde: \" TO WS-LIGNE.\n"
             "    DISPLAY WS-LIGNE WS-SOLDE.",
         lineByLine:
-            "**ID : `* Programme historique`** : le commentaire de tête "
+            "**ID : `*> Programme historique`** : le commentaire de tête "
             "explique l'objectif général.\n"
             "**WS- : préfixe courant des zones WORKING-STORAGE.** : le nom "
             "des variables aide à comprendre.\n"
@@ -2850,8 +2871,8 @@ const List<Level> levelsGroup9_13 = <Level>[
             "La lecture dans l'ordre : identification, données, puis "
             "procédure du haut vers le bas en suivant les PERFORM.",
         expectedOutput:
-            "Le programme affiche `Lecture du programme` puis `Solde: "
-            "1250.00`.",
+            "Le programme affiche `Lecture du programme` puis `Solde:` suivi "
+            "de `+0001250.00` (signe et zéros de tête compris).",
         commonErrors: <String>[
           "Modifier un programme avant de l'avoir compris entièrement.",
           "Ignorer la DATA DIVISION : la structure des données est la "
@@ -2950,7 +2971,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "**Comportement inchangé** : le programme fait exactement ce "
             "qu'il faisait avant, mais chacun peut le lire.",
         expectedOutput:
-            "`Demarrage`, puis `Iteration: 0` à `Iteration: 5` (six "
+            "`Demarrage`, puis `Iteration: 000` à `Iteration: 005` (six "
             "itérations au total), puis `Termine`.",
         commonErrors: <String>[
           "Changer la logique pendant le refactoring : la sortie doit "
@@ -3051,7 +3072,7 @@ const List<Level> levelsGroup9_13 = <Level>[
             "Ce petit programme est réutilisable comme modèle de test de "
             "régression.",
         expectedOutput:
-            "`TEST OK: 6` : le calcul a produit le résultat attendu.",
+            "`TEST OK: 06` : le calcul a produit le résultat attendu.",
         commonErrors: <String>[
           "Optimiser au hasard sans mesurer d'abord les temps.",
           "Tester uniquement le cas favorable : les cas limites "
@@ -3134,9 +3155,9 @@ const List<Level> levelsGroup9_13 = <Level>[
             "    END-IF.\n"
             "    GOBACK.\n"
             "\n"
-            "* Expose ce sous-programme comme un service : n'importe quel\n"
-            "* autre langage peut l'appeler en lui passant un numero de\n"
-            "* compte et recevoir le solde en retour.",
+            "*> Expose ce sous-programme comme un service : n'importe quel\n"
+            "*> autre langage peut l'appeler en lui passant un numero de\n"
+            "*> compte et recevoir le solde en retour.",
         lineByLine:
             "**LINKAGE SECTION / PROCEDURE DIVISION USING** : le "
             "sous-programme accepte un numéro de compte en entrée et "

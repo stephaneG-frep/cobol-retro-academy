@@ -389,6 +389,8 @@ const List<Level> levelsGroup1_4 = <Level>[
             'En format libre, la forme la plus courante, un commentaire '
             'commence par **`*>`**. Il peut occuper une ligne entière ou être '
             'placé en fin de ligne, après une instruction.\n'
+            'C\u2019est le format utilisé dans cette application, activé par '
+            'l\u2019option `-free` de `cobc`.\n'
             'En format fixe (l\u2019ancien format des cartes perforées), une ligne '
             'dont la colonne 7 contient une étoile `*` est un commentaire. De '
             'nos jours, on préfère `*>` : il est plus simple et fonctionne '

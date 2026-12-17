@@ -155,7 +155,7 @@ const List<Exercise> kExercises = <Exercise>[
         "           ACCEPT WS-N1.\n"
         "           DISPLAY \"Deuxieme nombre : \".\n"
         "           ACCEPT WS-N2.\n"
-        "      *    A COMPLETER : calculer WS-SOMME\n"
+        "      *>    A COMPLETER : calculer WS-SOMME\n"
         "           DISPLAY \"La somme est : \" WS-SOMME.\n"
         "           STOP RUN.\n",
     hints: [
@@ -317,7 +317,7 @@ const List<Exercise> kExercises = <Exercise>[
         "       PROCEDURE DIVISION.\n"
         "           DISPLAY \"Prix hors taxes : \".\n"
         "           ACCEPT WS-PRIX.\n"
-        "      *    A COMPLETER : TVA, puis prix TTC\n"
+        "      *>    A COMPLETER : TVA, puis prix TTC\n"
         "           DISPLAY \"Montant de la TVA : \" WS-MONTANT-TVA.\n"
         "           DISPLAY \"Prix TTC : \" WS-PRIX-TTC.\n"
         "           STOP RUN.\n",
@@ -1444,7 +1444,7 @@ const List<Exercise> kExercises = <Exercise>[
         "       77 FIN-TRAITEMENT PIC X VALUE \"N\".\n"
         "       PROCEDURE DIVISION.\n"
         "           OPEN INPUT FICHIER-ENTREE.\n"
-        "      *    A COMPLETER : boucle de lecture avec READ / AT END\n"
+        "      *>    A COMPLETER : boucle de lecture avec READ / AT END\n"
         "           CLOSE FICHIER-ENTREE.\n"
         "           DISPLAY \"Lecture du fichier terminee.\".\n"
         "           STOP RUN.\n",
@@ -1695,9 +1695,10 @@ const List<Exercise> kExercises = <Exercise>[
         "           CALL \"CARRE\" USING WS-NOMBRE WS-CARRE.\n"
         "           DISPLAY \"Le carre de \" WS-NOMBRE \" est \" WS-CARRE.\n"
         "           STOP RUN.\n"
-        "      * ------------------------------------------------------------\n"
-        "      * Sous-programme CARRE, compilé séparément\n"
-        "      * ------------------------------------------------------------\n"
+        "       END PROGRAM APPELANT.\n"
+        "      *> ------------------------------------------------------------\n"
+        "      *> Sous-programme CARRE (ici à la suite, ou dans son propre fichier)\n"
+        "      *> ------------------------------------------------------------\n"
         "       IDENTIFICATION DIVISION.\n"
         "       PROGRAM-ID. CARRE.\n"
         "       DATA DIVISION.\n"
@@ -1706,7 +1707,8 @@ const List<Exercise> kExercises = <Exercise>[
         "       77 LS-CARRE PIC 9(6).\n"
         "       PROCEDURE DIVISION USING LS-NOMBRE LS-CARRE.\n"
         "           COMPUTE LS-CARRE = LS-NOMBRE * LS-NOMBRE.\n"
-        "           GOBACK.\n",
+        "           GOBACK.\n"
+        "       END PROGRAM CARRE.\n",
     explanation: 'CALL "CARRE" USING WS-NOMBRE WS-CARRE suspend l\'appelant et lance le sous-programme. Les variables passées sont partagées par référence : le sous-programme les manipule directement via les noms de sa LINKAGE SECTION. PROCEDURE DIVISION USING liste ces paramètres dans le même ordre que l\'appel. GOBACK remet la main à l\'appelant, qui continue après son CALL. GnuCOBOL compile les deux programmes séparément puis les relie.',
   ),
   Exercise(
@@ -1749,9 +1751,9 @@ const List<Exercise> kExercises = <Exercise>[
         "           END-PERFORM.\n"
         "           CLOSE FICHIER-ETUDIANTS.\n"
         "           STOP RUN.\n"
-        "      * ------------------------------------------------------------\n"
-        "      * Contenu du fichier de copie ETUDIANT.cpy\n"
-        "      * ------------------------------------------------------------\n"
+        "      *> ------------------------------------------------------------\n"
+        "      *> ===== Fichier ETUDIANT.cpy (à enregistrer à part) =====\n"
+        "      *> ------------------------------------------------------------\n"
         "           05 ETU-NOM PIC X(25).\n"
         "           05 ETU-PRENOM PIC X(25).\n"
         "           05 ETU-NOTE PIC 9(3)V99.\n",
@@ -1783,9 +1785,10 @@ const List<Exercise> kExercises = <Exercise>[
         "           CALL \"CALCULREMISE\" USING WS-PRIX WS-PRIX-NET.\n"
         "           DISPLAY \"Prix net apres remise : \" WS-PRIX-NET.\n"
         "           STOP RUN.\n"
-        "      * ------------------------------------------------------------\n"
-        "      * Sous-programme CALCULREMISE, compilé séparément\n"
-        "      * ------------------------------------------------------------\n"
+        "       END PROGRAM COMPTABILITE.\n"
+        "      *> ------------------------------------------------------------\n"
+        "      *> Sous-programme CALCULREMISE (ici à la suite, ou dans son propre fichier)\n"
+        "      *> ------------------------------------------------------------\n"
         "       IDENTIFICATION DIVISION.\n"
         "       PROGRAM-ID. CALCULREMISE.\n"
         "       DATA DIVISION.\n"
@@ -1797,7 +1800,8 @@ const List<Exercise> kExercises = <Exercise>[
         "       PROCEDURE DIVISION USING LS-PRIX LS-PRIX-NET.\n"
         "           COMPUTE WS-REMISE = LS-PRIX * 0.15.\n"
         "           COMPUTE LS-PRIX-NET = LS-PRIX - WS-REMISE.\n"
-        "           GOBACK.\n",
+        "           GOBACK.\n"
+        "       END PROGRAM CALCULREMISE.\n",
     explanation: 'Le sous-programme distingue ses données internes (WORKING-STORAGE, local à chaque appel) des données échangées (LINKAGE, reliées aux variables de l\'appelant). Après le CALL, la variable WS-PRIX-NET de l\'appelant contient la valeur calculée par le sous-programme : c\'est le mécanisme de passage par référence du COBOL.',
   ),
   Exercise(
@@ -1912,9 +1916,10 @@ const List<Exercise> kExercises = <Exercise>[
         "           CLOSE FICHIER-ANNUAIRE.\n"
         "           DISPLAY \"Annuaire termine.\".\n"
         "           STOP RUN.\n"
-        "      * ------------------------------------------------------------\n"
-        "      * Sous-programme VALIDER, compilé séparément\n"
-        "      * ------------------------------------------------------------\n"
+        "       END PROGRAM ANNUAIRE.\n"
+        "      *> ------------------------------------------------------------\n"
+        "      *> Sous-programme VALIDER (ici à la suite, ou dans son propre fichier)\n"
+        "      *> ------------------------------------------------------------\n"
         "       IDENTIFICATION DIVISION.\n"
         "       PROGRAM-ID. VALIDER.\n"
         "       DATA DIVISION.\n"
@@ -1932,7 +1937,8 @@ const List<Exercise> kExercises = <Exercise>[
         "                   MOVE \"N\" TO LS-VALIDE\n"
         "               END-IF\n"
         "           END-PERFORM\n"
-        "           GOBACK.\n",
+        "           GOBACK.\n"
+        "       END PROGRAM VALIDER.\n",
     explanation: 'Ce mini-projet réunit tous les acquis : fichier séquentiel, boucle interactive, sous-programme et validation. VALIDER parcourt les 10 caractères du téléphone ; le test WS-CAR < "0" OR WS-CAR > "9" détecte tout caractère non numérique (les chiffres sont contigus dans la table des caractères). Le sous-programme renvoie "O" si le numéro est valide, ce qui déclenche l\'écriture dans le fichier.',
   ),
 ];

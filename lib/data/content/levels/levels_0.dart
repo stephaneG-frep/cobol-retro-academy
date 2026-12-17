@@ -142,7 +142,10 @@ const List<Level> levelsGroup0 = <Level>[
             'ce texte : elle comprend du langage machine.\n'
             'Le **compilateur** transforme le code source en code machine. '
             'GnuCOBOL fournit la commande `cobc`. Le résultat est un fichier '
-            'exécutable que l\u2019on peut lancer.',
+            'exécutable que l\u2019on peut lancer.\n'
+            'Nous utilisons toujours deux options : `-x` pour créer un '
+            'exécutable, et `-free` pour le **format libre**, où le code '
+            'peut commencer dès la première colonne de la ligne.',
         analogy:
             'Écrire un programme, c\u2019est écrire la recette d\u2019un gâteau. Le '
             'compilateur est le cuisinier : il lit la recette (le code) et '
@@ -151,14 +154,14 @@ const List<Level> levelsGroup0 = <Level>[
         syntax:
             'Compilation :\n'
             '```\n'
-            'cobc -x mon_programme.cob\n'
+            'cobc -x -free mon_programme.cob\n'
             '```\n'
             'Exécution (Linux/macOS) :\n'
             '```\n'
             './mon_programme\n'
             '```',
         example:
-            '/* hello.cob */\n'
+            '*> hello.cob\n'
             'IDENTIFICATION DIVISION.\n'
             'PROGRAM-ID. HELLO.\n'
             '\n'
@@ -166,7 +169,7 @@ const List<Level> levelsGroup0 = <Level>[
             '    DISPLAY "Hello".\n'
             '    STOP RUN.',
         lineByLine:
-            'La ligne `/* hello.cob */` est un commentaire : elle est ignorée '
+            'La ligne `*> hello.cob` est un commentaire : elle est ignorée '
             'par le compilateur.\n'
             'Les divisions et instructions restent les mêmes qu\u2019à la leçon '
             'précédente.',
@@ -177,6 +180,9 @@ const List<Level> levelsGroup0 = <Level>[
           'Exécuter le fichier source au lieu du fichier compilé.',
           'Oublier l\u2019option `-x` : sans elle, GnuCOBOL ne crée pas '
               'd\u2019exécutable.',
+          'Oublier l\u2019option `-free` : avant la version 3.2, GnuCOBOL '
+              'répond « invalid indicator \'F\' at column 7 », car il croit '
+              'lire l\u2019ancien format à colonnes fixes.',
         ],
         exercisePrompt:
             'Expliquez en une phrase la différence entre `hello.cob` et le '
@@ -308,7 +314,7 @@ const List<Level> levelsGroup0 = <Level>[
             'programme COBOL.\n'
             'Créez un dossier `cobol-projects`, puis un fichier `hello.cob` '
             'contenant le programme ci-contre. Compilez-le avec `cobc -x '
-            'hello.cob` et exécutez le fichier généré.',
+            '-free hello.cob` et exécutez le fichier généré.',
         analogy:
             'C\u2019est le « allumer sa première machine » de l\u2019apprenti '
             'programmeur : une fois que ça marche, tout devient possible.',
@@ -317,7 +323,7 @@ const List<Level> levelsGroup0 = <Level>[
             '```\n'
             'mkdir cobol-projects\n'
             'cd cobol-projects\n'
-            'cobc -x hello.cob\n'
+            'cobc -x -free hello.cob\n'
             './hello\n'
             '```',
         example:
@@ -351,7 +357,7 @@ const List<Level> levelsGroup0 = <Level>[
             '    DISPLAY "Mon premier programme COBOL fonctionne !".\n'
             '    STOP RUN.',
         summary:
-            'Écrire, compiler avec `cobc -x` puis exécuter : vous avez créé '
+            'Écrire, compiler avec `cobc -x -free` puis exécuter : vous avez créé '
             'votre premier programme COBOL. Bravo, programmeur !',
       ),
     ],

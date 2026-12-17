@@ -29,6 +29,10 @@ class AppState extends ChangeNotifier {
   int _learningSeconds = 0;
   List<SavedCode> _savedCodes = [];
   String _labEditorText = AppConstants.defaultCode;
+
+  /// Dernier code chargé automatiquement (exemple, exercice…) : tant qu'il
+  /// n'est pas modifié, le remplacer ne fait rien perdre.
+  String _labLoadedCode = AppConstants.defaultCode;
   bool _initialized = false;
 
   bool get initialized => _initialized;
@@ -70,8 +74,10 @@ class AppState extends ChangeNotifier {
     _completedProjects.addAll(
       await _storage.readStringList(AppConstants.prefsKeyCompletedProjects),
     );
+    // Les anciennes versions préfixaient les leçons favorites par « lesson: ».
     _favorites.addAll(
-      await _storage.readStringList(AppConstants.prefsKeyFavorites),
+      (await _storage.readStringList(AppConstants.prefsKeyFavorites))
+          .map((id) => id.replaceFirst('lesson:', '')),
     );
     _recentLessons.addAll(
       await _storage.readStringList(AppConstants.prefsKeyRecentLessons),
@@ -199,14 +205,19 @@ class AppState extends ChangeNotifier {
     await _storage.writeString(AppConstants.prefsKeyLabEditorText, text);
   }
 
-  Future<void> resetLabEditorText() async {
-    _labEditorText = AppConstants.defaultCode;
-    notifyListeners();
-    await _storage.writeString(
-      AppConstants.prefsKeyLabEditorText,
-      AppConstants.defaultCode,
-    );
+  /// Charge un code existant (exemple, exercice, code sauvegardé) dans
+  /// l'éditeur.
+  Future<void> loadLabCode(String code) {
+    _labLoadedCode = code;
+    return updateLabEditorText(code);
   }
+
+  /// Vrai si l'éditeur contient un code que l'élève perdrait en le remplaçant.
+  bool get hasUnsavedLabWork =>
+      _labEditorText.trim().isNotEmpty &&
+      _labEditorText != _labLoadedCode &&
+      _labEditorText != AppConstants.defaultCode &&
+      !_savedCodes.any((c) => c.code == _labEditorText);
 
   Future<void> saveCode({required String name, required String code}) async {
     final existing = _savedCodes.where((c) => c.name == name).toList();

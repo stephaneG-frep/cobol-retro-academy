@@ -36,7 +36,7 @@ class TerminalFrame extends StatelessWidget {
     return Container(
       decoration: BoxDecoration(
         color: Theme.of(context).scaffoldBackgroundColor,
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
+        border: Border.all(color: scheme.outline),
         borderRadius: BorderRadius.circular(10),
       ),
       clipBehavior: Clip.antiAlias,
@@ -97,9 +97,7 @@ class TerminalFrame extends StatelessWidget {
               child: SizedBox(
                 width: double.infinity,
                 height: height,
-                child: scrollable
-                    ? SingleChildScrollView(child: child)
-                    : child,
+                child: scrollable ? SingleChildScrollView(child: child) : child,
               ),
             ),
         ],
@@ -204,47 +202,55 @@ class CodeBlock extends StatelessWidget {
 
 /// Motif de coloration syntaxique très simple pour les mots clés COBOL.
 class CodeHighlightPattern {
-  const CodeHighlightPattern(this.pattern, this.color);
+  const CodeHighlightPattern(this.pattern, this.color, this.lightColor);
 
   final String pattern;
+
+  /// Couleur sur fond sombre.
   final Color color;
+
+  /// Couleur sur fond clair, assez foncée pour rester lisible.
+  final Color lightColor;
+
+  Color colorFor(Brightness brightness) =>
+      brightness == Brightness.dark ? color : lightColor;
 }
 
 const List<CodeHighlightPattern> kCobolKeywords = [
-  CodeHighlightPattern('IDENTIFICATION', Color(0xFFFFB454)),
-  CodeHighlightPattern('PROGRAM-ID', Color(0xFFFFB454)),
-  CodeHighlightPattern('ENVIRONMENT', Color(0xFFFFB454)),
-  CodeHighlightPattern('DATA', Color(0xFFFFB454)),
-  CodeHighlightPattern('PROCEDURE', Color(0xFFFFB454)),
-  CodeHighlightPattern('DIVISION', Color(0xFFFFB454)),
-  CodeHighlightPattern('SECTION', Color(0xFFFFB454)),
-  CodeHighlightPattern('WORKING-STORAGE', Color(0xFFFFB454)),
-  CodeHighlightPattern('FILE', Color(0xFFFFB454)),
-  CodeHighlightPattern('DISPLAY', Color(0xFF7BC5FF)),
-  CodeHighlightPattern('ACCEPT', Color(0xFF7BC5FF)),
-  CodeHighlightPattern('MOVE', Color(0xFF7BC5FF)),
-  CodeHighlightPattern('STOP', Color(0xFF7BC5FF)),
-  CodeHighlightPattern('RUN', Color(0xFF7BC5FF)),
-  CodeHighlightPattern('IF', Color(0xFFFF8FA3)),
-  CodeHighlightPattern('ELSE', Color(0xFFFF8FA3)),
-  CodeHighlightPattern('END-IF', Color(0xFFFF8FA3)),
-  CodeHighlightPattern('PERFORM', Color(0xFFFF8FA3)),
-  CodeHighlightPattern('UNTIL', Color(0xFFFF8FA3)),
-  CodeHighlightPattern('VARYING', Color(0xFFFF8FA3)),
-  CodeHighlightPattern('COMPUTE', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('ADD', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('SUBTRACT', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('MULTIPLY', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('DIVIDE', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('STRING', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('INSPECT', Color(0xFF8BE8A0)),
-  CodeHighlightPattern('PIC', Color(0xFFFFD166)),
-  CodeHighlightPattern('VALUE', Color(0xFFFFD166)),
-  CodeHighlightPattern('OCCURS', Color(0xFFFFD166)),
-  CodeHighlightPattern('REDEFINES', Color(0xFFFFD166)),
-  CodeHighlightPattern('COPY', Color(0xFFC792EA)),
-  CodeHighlightPattern('CALL', Color(0xFFC792EA)),
-  CodeHighlightPattern('USING', Color(0xFFC792EA)),
+  CodeHighlightPattern('IDENTIFICATION', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('PROGRAM-ID', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('ENVIRONMENT', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('DATA', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('PROCEDURE', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('DIVISION', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('SECTION', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('WORKING-STORAGE', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('FILE', Color(0xFFFFB454), Color(0xFF8A4B00)),
+  CodeHighlightPattern('DISPLAY', Color(0xFF7BC5FF), Color(0xFF00579B)),
+  CodeHighlightPattern('ACCEPT', Color(0xFF7BC5FF), Color(0xFF00579B)),
+  CodeHighlightPattern('MOVE', Color(0xFF7BC5FF), Color(0xFF00579B)),
+  CodeHighlightPattern('STOP', Color(0xFF7BC5FF), Color(0xFF00579B)),
+  CodeHighlightPattern('RUN', Color(0xFF7BC5FF), Color(0xFF00579B)),
+  CodeHighlightPattern('IF', Color(0xFFFF8FA3), Color(0xFFA8123E)),
+  CodeHighlightPattern('ELSE', Color(0xFFFF8FA3), Color(0xFFA8123E)),
+  CodeHighlightPattern('END-IF', Color(0xFFFF8FA3), Color(0xFFA8123E)),
+  CodeHighlightPattern('PERFORM', Color(0xFFFF8FA3), Color(0xFFA8123E)),
+  CodeHighlightPattern('UNTIL', Color(0xFFFF8FA3), Color(0xFFA8123E)),
+  CodeHighlightPattern('VARYING', Color(0xFFFF8FA3), Color(0xFFA8123E)),
+  CodeHighlightPattern('COMPUTE', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('ADD', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('SUBTRACT', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('MULTIPLY', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('DIVIDE', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('STRING', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('INSPECT', Color(0xFF8BE8A0), Color(0xFF1B6B2E)),
+  CodeHighlightPattern('PIC', Color(0xFFFFD166), Color(0xFF705500)),
+  CodeHighlightPattern('VALUE', Color(0xFFFFD166), Color(0xFF705500)),
+  CodeHighlightPattern('OCCURS', Color(0xFFFFD166), Color(0xFF705500)),
+  CodeHighlightPattern('REDEFINES', Color(0xFFFFD166), Color(0xFF705500)),
+  CodeHighlightPattern('COPY', Color(0xFFC792EA), Color(0xFF6A2C91)),
+  CodeHighlightPattern('CALL', Color(0xFFC792EA), Color(0xFF6A2C91)),
+  CodeHighlightPattern('USING', Color(0xFFC792EA), Color(0xFF6A2C91)),
 ];
 
 class _HighlightedLine extends StatelessWidget {
@@ -290,7 +296,9 @@ class _HighlightedLine extends StatelessWidget {
       spans.add(
         TextSpan(
           text: match,
-          style: TextStyle(color: pattern.color),
+          style: TextStyle(
+            color: pattern.colorFor(Theme.of(context).brightness),
+          ),
         ),
       );
       pos = m.end;
@@ -537,7 +545,7 @@ class CommandBox extends StatelessWidget {
           decoration: BoxDecoration(
             color: scheme.surface,
             borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: scheme.primary.withValues(alpha: 0.4)),
+            border: Border.all(color: scheme.outline),
           ),
           child: Row(
             children: [
@@ -745,7 +753,7 @@ class RetroPanel extends StatelessWidget {
       decoration: BoxDecoration(
         color: scheme.surface,
         borderRadius: BorderRadius.circular(10),
-        border: Border.all(color: scheme.primary.withValues(alpha: 0.3)),
+        border: Border.all(color: scheme.outline),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
