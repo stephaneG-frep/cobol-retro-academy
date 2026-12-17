@@ -98,7 +98,8 @@ class _ExercisesPageState extends State<ExercisesPage> {
           ),
           const SizedBox(height: 4),
           // --- Filtre difficulté ---
-          Padding(
+          SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
             padding: const EdgeInsets.symmetric(horizontal: 12),
             child: Row(
               children: [
@@ -192,13 +193,16 @@ class _ExerciseCard extends StatelessWidget {
                 ),
                 child: completed
                     ? Icon(Icons.check_circle, color: scheme.primary)
-                    : Text(
-                        exercise.id.toUpperCase(),
-                        style: TextStyle(
-                          fontFamily: 'monospace',
-                          fontSize: 11,
-                          fontWeight: FontWeight.bold,
-                          color: scheme.primary,
+                    : FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          exercise.id.toUpperCase(),
+                          style: TextStyle(
+                            fontFamily: 'monospace',
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            color: scheme.primary,
+                          ),
                         ),
                       ),
               ),

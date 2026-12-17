@@ -99,17 +99,21 @@ class _MainShellState extends State<MainShell> {
                     : 'BIENVENUE ${appState.userName!.toUpperCase()}',
                 right: '${appState.completedLessons.length} LEÇONS',
               ),
-              NavigationBar(
-                selectedIndex: _index,
-                onDestinationSelected: (i) => setState(() => _index = i),
-                destinations: [
-                  for (final d in _destinations)
-                    NavigationDestination(
-                      icon: Icon(d.icon),
-                      selectedIcon: Icon(d.selectedIcon),
-                      label: d.label,
-                    ),
-                ],
+              // Cinq libellés côte à côte : au-delà, les mots sont coupés.
+              MediaQuery.withClampedTextScaling(
+                maxScaleFactor: 1.15,
+                child: NavigationBar(
+                  selectedIndex: _index,
+                  onDestinationSelected: (i) => setState(() => _index = i),
+                  destinations: [
+                    for (final d in _destinations)
+                      NavigationDestination(
+                        icon: Icon(d.icon),
+                        selectedIcon: Icon(d.selectedIcon),
+                        label: d.label,
+                      ),
+                  ],
+                ),
               ),
             ],
           );

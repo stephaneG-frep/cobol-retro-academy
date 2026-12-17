@@ -63,7 +63,9 @@ class DashboardPage extends StatelessWidget {
             const SizedBox(height: 8),
             _QuickActions(
               lesson: continueLesson,
-              started: completed > 0 || appState.recentLessons.isNotEmpty,
+              started:
+                  completed > 0 ||
+                  appState.recentLessons.any(lessonsById.containsKey),
               onContinue: continueLesson == null
                   ? null
                   : () {
@@ -287,25 +289,33 @@ class _QuickActions extends StatelessWidget {
         const SizedBox(height: _gap),
         LayoutBuilder(
           builder: (context, constraints) {
-            final columns = constraints.maxWidth >= 700 ? 4 : 2;
-            return Column(
-              children: [
-                for (var start = 0; start < tiles.length; start += columns) ...[
-                  if (start > 0) const SizedBox(height: _gap),
-                  // Tuiles d'une même ligne à hauteur égale, même en grand texte.
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        for (var i = start; i < start + columns; i++) ...[
-                          if (i > start) const SizedBox(width: _gap),
-                          Expanded(child: tiles[i]),
+            // Écran de 700 px, moins les marges de la page (2 x 16).
+            final columns = constraints.maxWidth >= 668 ? 4 : 2;
+            // Des lignes `Expanded` dans un `IntrinsicHeight` : toutes les
+            // tuiles prennent la hauteur de la plus grande.
+            return IntrinsicHeight(
+              child: Column(
+                children: [
+                  for (
+                    var start = 0;
+                    start < tiles.length;
+                    start += columns
+                  ) ...[
+                    if (start > 0) const SizedBox(height: _gap),
+                    Expanded(
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          for (var i = start; i < start + columns; i++) ...[
+                            if (i > start) const SizedBox(width: _gap),
+                            Expanded(child: tiles[i]),
+                          ],
                         ],
-                      ],
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             );
           },
         ),

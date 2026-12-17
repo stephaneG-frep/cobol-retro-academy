@@ -8,13 +8,16 @@ import 'package:cobol_retro_academy/app/app.dart';
 import 'package:cobol_retro_academy/app/app_state.dart';
 import 'package:cobol_retro_academy/app/routes.dart';
 import 'package:cobol_retro_academy/app/theme/app_theme.dart';
+import 'package:cobol_retro_academy/core/utils/app_text_scaler.dart';
 import 'package:cobol_retro_academy/core/utils/fenced_text.dart';
 import 'package:cobol_retro_academy/core/widgets/retro_widgets.dart';
 import 'package:cobol_retro_academy/core/widgets/study_timer.dart';
 import 'package:cobol_retro_academy/data/content/content_catalog.dart';
 import 'package:cobol_retro_academy/data/local/storage_service.dart';
+import 'package:cobol_retro_academy/features/boot/boot_screen.dart';
 import 'package:cobol_retro_academy/features/courses/lesson_page.dart';
 import 'package:cobol_retro_academy/features/exercises/exercise_page.dart';
+import 'package:cobol_retro_academy/features/exercises/exercises_page.dart';
 import 'package:cobol_retro_academy/features/favorites/favorites_page.dart';
 import 'package:cobol_retro_academy/features/home/dashboard_page.dart';
 import 'package:cobol_retro_academy/features/lab/lab_page.dart';
@@ -123,6 +126,8 @@ void main() {
         expect(sheet.top, lab.top);
         expect(sheet.size, lab.size);
         expect(tile('Premier programme').left, lab.left);
+        expect(tile('Premier programme').size, lab.size);
+        expect(tile('Installer COBOL').size, lab.size);
         expect(find.text('Commencer'), findsOneWidget);
         expect(tester.takeException(), isNull);
       });
@@ -142,7 +147,35 @@ void main() {
       );
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(find.byType(LessonPage), findsOneWidget);
+      expect(
+        tester.widget<LessonPage>(find.byType(LessonPage)).lesson.id,
+        lesson.id,
+      );
+    });
+
+    testWidgets(
+      'un historique de leçons disparues n’annonce pas « Continuer »',
+      (tester) async {
+        _usePhone(tester);
+        final state = await _state();
+        await state.addRecentLesson('level99.lesson1');
+        await tester.pumpWidget(_app(state, const DashboardPage()));
+        await tester.pumpAndSettle();
+        expect(find.text('Commencer'), findsOneWidget);
+      },
+    );
+
+    testWidgets('les quatre tuiles tiennent sur une ligne dès 700 px', (
+      tester,
+    ) async {
+      _usePhone(tester);
+      tester.view.physicalSize = const Size(700, 1200);
+      await tester.pumpWidget(_app(await _state(), const DashboardPage()));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('Installer COBOL')).dy,
+        tester.getTopLeft(find.text('COBOL Lab')).dy,
+      );
     });
   });
 
@@ -177,7 +210,106 @@ void main() {
     );
   });
 
+  group('Taille du texte', () {
+    testWidgets('la difficulté 5 des exercices est accessible sur téléphone', (
+      tester,
+    ) async {
+      _usePhone(tester);
+      await tester.pumpWidget(_app(await _state(), const ExercisesPage()));
+      expect(tester.takeException(), isNull);
+      final chip = find.widgetWithText(ChoiceChip, '5');
+      await tester.ensureVisible(chip);
+      await tester.pumpAndSettle();
+      await tester.tap(chip);
+      await tester.pumpAndSettle();
+      expect(tester.widget<ChoiceChip>(chip).selected, isTrue);
+    });
+
+    test('le réglage de l’application s’ajoute à celui de l’appareil', () {
+      double size(double system, double factor) => AppTextScaler(
+        system: TextScaler.linear(system),
+        factor: factor,
+      ).scale(10);
+      expect(size(1.3, 1), closeTo(13, 0.01));
+      expect(size(1.3, 1.2), closeTo(15.6, 0.01));
+      expect(size(1.5, 0.8), closeTo(12, 0.01));
+      expect(size(1.5, 1.6), closeTo(20, 0.01), reason: 'total limité à 200 %');
+      expect(size(2.5, 1.6), closeTo(25, 0.01), reason: 'jamais réduit');
+    });
+
+    testWidgets('l’application suit la taille de l’appareil', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpWidget(
+        ChangeNotifierProvider.value(
+          value: await _state(),
+          child: const CobolRetroAcademyApp(),
+        ),
+      );
+      final context = tester.element(find.byType(BootScreen));
+      expect(MediaQuery.textScalerOf(context).scale(10), closeTo(15, 0.01));
+      await tester.pumpAndSettle(const Duration(seconds: 1));
+    });
+  });
+
   group('COBOL Lab', () {
+    testWidgets('sauvegarder sous un nom déjà pris demande confirmation', (
+      tester,
+    ) async {
+      final state = await _state();
+      await state.saveCode(name: 'a.cob', code: '*> ANCIEN');
+      await state.updateLabEditorText('*> NOUVEAU');
+      await tester.pumpWidget(_app(state, const LabPage()));
+      await tester.tap(find.text('Sauvegarder'));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.widgetWithText(TextField, 'Nom du programme'),
+        'a.cob',
+      );
+      final save = find.widgetWithText(FilledButton, 'Sauvegarder').last;
+
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Changer de nom'));
+      await tester.pumpAndSettle();
+      expect(state.savedCodes.single.code, '*> ANCIEN');
+
+      await tester.tap(save);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Remplacer'));
+      await tester.pumpAndSettle();
+      expect(state.savedCodes.single.code, '*> NOUVEAU');
+      expect(find.byType(AlertDialog), findsNothing);
+    });
+
+    testWidgets('la frappe est enregistrée après une pause ou en quittant', (
+      tester,
+    ) async {
+      final state = await _state();
+      Future<String?> stored() =>
+          StorageService().readString('lab.editor_text');
+      await tester.pumpWidget(_app(state, const LabPage()));
+
+      await tester.enterText(find.byType(TextField), '*> A\n*> B\n*> C');
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(state.labEditorText, '*> A\n*> B\n*> C');
+      expect(await stored(), isNull);
+      expect(find.text('3'), findsOneWidget, reason: 'numéros à jour');
+      expect(find.text('4'), findsNothing);
+      await tester.pump(const Duration(seconds: 1));
+      expect(await stored(), '*> A\n*> B\n*> C');
+
+      await tester.enterText(find.byType(TextField), '*> ARRIÈRE-PLAN');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      await tester.pump();
+      expect(await stored(), '*> ARRIÈRE-PLAN');
+      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+
+      await tester.enterText(find.byType(TextField), '*> QUITTÉ');
+      await tester.pumpWidget(const SizedBox());
+      expect(await stored(), '*> QUITTÉ');
+    });
+
     testWidgets('coller sans avoir cliqué dans l’éditeur', (tester) async {
       final state = await _state();
       tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(

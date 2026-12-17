@@ -49,15 +49,16 @@ class _ProjectPageState extends State<ProjectPage> {
           padding: const EdgeInsets.all(16),
           children: [
             // --- En-tête ---
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 4,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 StatusChip(
                   label: project.id.toUpperCase(),
                   color: scheme.primary,
                 ),
-                const SizedBox(width: 8),
                 DifficultyStars(project.difficulty),
-                const SizedBox(width: 8),
                 StatusChip(
                   label: 'DIFFICULTÉ ${project.difficulty}/5',
                   color: scheme.secondary,

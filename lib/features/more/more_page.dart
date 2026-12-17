@@ -75,7 +75,8 @@ class MorePage extends StatelessWidget {
             padding: const EdgeInsets.all(16),
             gridDelegate: SliverGridDelegateWithMaxCrossAxisExtent(
               maxCrossAxisExtent: isWide ? 340 : 380,
-              mainAxisExtent: 108,
+              // La carte grandit avec la taille de texte (108 par défaut).
+              mainAxisExtent: 38 + MediaQuery.textScalerOf(context).scale(70),
               crossAxisSpacing: 12,
               mainAxisSpacing: 12,
             ),

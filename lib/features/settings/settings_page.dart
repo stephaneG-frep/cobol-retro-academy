@@ -108,7 +108,7 @@ class _SettingsPageState extends State<SettingsPage> {
                   ],
                 ),
                 TerminalLabel(
-                  'CONSEIL : augmentez la taille pour un meilleur confort de lecture.',
+                  'S’AJOUTE À LA TAILLE DE TEXTE RÉGLÉE SUR VOTRE APPAREIL.',
                 ),
               ],
             ),
