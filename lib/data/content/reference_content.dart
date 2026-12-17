@@ -6,354 +6,586 @@ import '../../core/models/models.dart';
 /// Erreurs fréquentes de compilation GnuCOBOL, expliquées en français.
 const List<ErrorGuide> kErrorGuides = <ErrorGuide>[
   ErrorGuide(
+    id: 'err15',
+    message: 'invalid indicator \'F\' at column 7',
+    translation:
+        'Le compilateur lit le programme en format fixe alors qu’il est '
+        'écrit en format libre.',
+    cause:
+        'L’option `-free` manque dans la commande. Avant la version 3.2 '
+        '(par exemple la 3.1.2 d’Ubuntu), `cobc` attend par défaut '
+        'l’ancien format à colonnes fixes : la colonne 7 est réservée à '
+        'un indicateur et le code commence en colonne 8. Il prend donc '
+        'la 7e lettre de chaque ligne (le F de IDENTIFICATION) pour un '
+        'indicateur.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour".\n'
+        '    STOP RUN.',
+    fixedCode:
+        '      >>SOURCE FORMAT IS FREE\n'
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour".\n'
+        '    STOP RUN.',
+    explanation:
+        'La solution la plus simple est de compiler avec `cobc -x -free '
+        'programme.cob`, sans toucher au code. L’autre solution, montrée '
+        'ici, est d’écrire la directive >>SOURCE FORMAT IS FREE en '
+        'première ligne, précédée de plusieurs espaces : le programme se '
+        'compile alors même sans l’option. GnuCOBOL 3.2 détecte le '
+        'format libre tout seul, mais `-free` y reste valable : gardez '
+        'l’habitude.',
+    keywords: <String>['format libre', 'free', 'format fixe', 'colonne 7', 'indicator', 'indicateur'],
+  ),
+  ErrorGuide(
     id: 'err1',
-    message: 'syntax error, unexpected end-of-file',
+    message: 'syntax error, unexpected end of file',
     translation:
         'Fin de fichier inattendue : le programme se termine au milieu '
-        'd\u2019une phrase COBOL.',
+        'd’une phrase COBOL.',
     cause:
-        'En COBOL, chaque phrase se termine par un point. Si un point '
-        'manque, le compilateur continue de lire jusqu\u2019à la fin du '
-        'fichier et signale une erreur de fin de fichier.',
-    badCode: "IDENTIFICATION DIVISION.\nPROGRAM-ID. EXEMPLE.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Bonjour\"\n    STOP RUN",
-    fixedCode: "IDENTIFICATION DIVISION.\nPROGRAM-ID. EXEMPLE.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Bonjour\".\n    STOP RUN.",
+        'La dernière instruction n’est pas terminée par un point. Le '
+        'compilateur attend la suite et rencontre la fin du fichier.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour"\n'
+        '    STOP RUN',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour".\n'
+        '    STOP RUN.',
     explanation:
-        'Le point clôture une phrase COBOL. Oublier le point après une '
-        'instruction (ou à la fin du programme) laisse le compilateur sans '
-        'repère : il attend une suite qui n\u2019arrive jamais. Ajoutez '
-        'toujours le point final, notamment après STOP RUN.',
-    keywords: <String>[
-      'fin de fichier',
-      'point',
-      'syntaxe',
-      'end-of-file',
-      'période',
-      'phrase',
-    ],
+        'Le point clôture une phrase COBOL. Ajoutez toujours le point '
+        'final, notamment après STOP RUN. Entre deux instructions, son '
+        'absence est tolérée. GnuCOBOL 3.2 tolère aussi l’oubli du '
+        'dernier point, avec l’avertissement « optional period used », '
+        'mais les autres versions le refusent.',
+    keywords: <String>['fin de fichier', 'point', 'syntaxe', 'end of file', 'phrase'],
   ),
   ErrorGuide(
     id: 'err2',
-    message: 'PROGRAM-ID is required',
+    message: 'PROGRAM-ID header missing',
     translation:
-        'PROGRAM-ID est obligatoire : chaque programme doit déclarer son '
-        'nom interne.',
+        'L’en-tête PROGRAM-ID est absent : chaque programme doit '
+        'déclarer son nom interne.',
     cause:
-        'La ligne PROGRAM-ID manque, est mal orthographiée, ou n\u2019est '
-        'pas placée dans la IDENTIFICATION DIVISION.',
-    badCode: "IDENTIFICATION DIVISION.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Bonjour\".\n    STOP RUN.",
-    fixedCode: "IDENTIFICATION DIVISION.\nPROGRAM-ID. EXEMPLE.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Bonjour\".\n    STOP RUN.",
+        'La ligne PROGRAM-ID manque ou est mal orthographiée. Si toutes '
+        'les lignes sont aussi signalées « invalid indicator », le vrai '
+        'problème est l’option `-free` oubliée.',
+    badCode:
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour".\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour".\n'
+        '    STOP RUN.',
     explanation:
-        'La IDENTIFICATION DIVISION ouvre le programme et le PROGRAM-ID lui '
-        'donne un nom interne (lettres et chiffres, sans espace). Sans ce '
-        'nom, le compilateur ne peut pas identifier l\u2019unité de '
-        'compilation.',
+        'La IDENTIFICATION DIVISION ouvre le programme et le PROGRAM-ID '
+        'lui donne un nom interne (lettres, chiffres et tirets, sans '
+        'espace).',
     keywords: <String>['PROGRAM-ID', 'nom', 'identification', 'identifiant'],
   ),
   ErrorGuide(
     id: 'err3',
-    message: 'syntax error, unexpected PROGRAM-ID',
+    message: 'syntax error, unexpected ENVIRONMENT',
     translation:
-        'Erreur de syntaxe : PROGRAM-ID apparaît sans sa division '
-        'd\u2019accueil.',
+        'Erreur de syntaxe : ENVIRONMENT n’est pas attendu à cet endroit.',
     cause:
-        'Le programme commence directement par PROGRAM-ID ou une autre '
-        'division, alors que la première division obligatoire est '
-        'IDENTIFICATION DIVISION.',
-    badCode: "PROGRAM-ID. EXEMPLE.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Bonjour\".\n    STOP RUN.",
-    fixedCode: "IDENTIFICATION DIVISION.\nPROGRAM-ID. EXEMPLE.\n\nPROCEDURE DIVISION.\n    DISPLAY \"Bonjour\".\n    STOP RUN.",
+        'Les divisions ne sont pas dans le bon ordre : ici, ENVIRONMENT '
+        'DIVISION est placée après DATA DIVISION.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-NOM PIC X(20).\n'
+        '\n'
+        'ENVIRONMENT DIVISION.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'ENVIRONMENT DIVISION.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-NOM PIC X(20).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    STOP RUN.',
     explanation:
-        'L\u2019ordre des divisions est imposé : IDENTIFICATION, '
-        'ENVIRONMENT, DATA puis PROCEDURE. La première doit toujours être '
-        'IDENTIFICATION DIVISION., suivie de son point, puis du PROGRAM-ID.',
-    keywords: <String>[
-      'IDENTIFICATION',
-      'division',
-      'début',
-      'ordre',
-      'structure',
-    ],
+        'L’ordre des divisions est imposé : IDENTIFICATION, ENVIRONMENT, '
+        'DATA puis PROCEDURE. ENVIRONMENT et DATA sont facultatives, '
+        'mais gardent leur place.',
+    keywords: <String>['ENVIRONMENT', 'division', 'ordre', 'structure'],
   ),
   ErrorGuide(
     id: 'err4',
-    message: 'expected PROCEDURE DIVISION',
+    message: 'PROCEDURE DIVISION header missing',
     translation:
-        'La PROCEDURE DIVISION est attendue : le programme ne contient '
-        'aucune instruction exécutable.',
+        'L’en-tête PROCEDURE DIVISION est absent : des instructions '
+        'apparaissent avant elle.',
     cause:
-        'Après la DATA DIVISION, le compilateur cherche la PROCEDURE '
-        'DIVISION pour trouver les instructions. Si elle manque, est mal '
-        'orthographiée ou ne se termine pas par un point, l\u2019erreur '
-        'apparaît.',
-    badCode: "IDENTIFICATION DIVISION.\nPROGRAM-ID. EXEMPLE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n77 W-NOM PIC X(20).",
-    fixedCode: "IDENTIFICATION DIVISION.\nPROGRAM-ID. EXEMPLE.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n77 W-NOM PIC X(20).\n\nPROCEDURE DIVISION.\n    DISPLAY W-NOM.\n    STOP RUN.",
+        'Les instructions sont écrites juste après la DATA DIVISION, ou '
+        'la ligne PROCEDURE DIVISION est mal orthographiée.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-NOM PIC X(20).\n'
+        '\n'
+        '    DISPLAY W-NOM.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-NOM PIC X(20).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY W-NOM.\n'
+        '    STOP RUN.',
     explanation:
         'La PROCEDURE DIVISION contient toutes les instructions '
-        'exécutables (DISPLAY, MOVE, PERFORM, STOP RUN\u2026). Sans elle, le '
-        'programme déclare des données mais ne fait rien : COBOL ne sait '
-        'pas quoi exécuter.',
-    keywords: <String>[
-      'PROCEDURE',
-      'division',
-      'exécution',
-      'instructions',
-      'corps',
-    ],
+        'exécutables (DISPLAY, MOVE, PERFORM, STOP RUN…). Son en-tête '
+        'doit précéder la première instruction.',
+    keywords: <String>['PROCEDURE', 'division', 'instructions', 'en-tête'],
   ),
   ErrorGuide(
     id: 'err5',
-    message: 'W-ITEM is not defined',
+    message: '\'W-NOME\' is not defined',
     translation:
-        'W-ITEM n\u2019est pas défini : le nom de donnée utilisé '
-        'n\u2019existe pas dans le programme.',
+        'W-NOME n’est pas défini : le nom de donnée utilisé n’existe pas '
+        'dans le programme.',
     cause:
-        'Une instruction référence une variable jamais déclarée dans la '
-        'DATA DIVISION, ou mal orthographiée. COBOL ne crée jamais les '
-        'variables automatiquement : toute donnée doit être déclarée.',
-    badCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n77 W-NOM PIC X(20).\n\nPROCEDURE DIVISION.\n    MOVE \"Julie\" TO W-NOME.\n    DISPLAY W-NOM.\n    STOP RUN.",
-    fixedCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n77 W-NOM PIC X(20).\n\nPROCEDURE DIVISION.\n    MOVE \"Julie\" TO W-NOM.\n    DISPLAY W-NOM.\n    STOP RUN.",
+        'Une instruction utilise une variable jamais déclarée dans la '
+        'DATA DIVISION, ou mal orthographiée. Un texte sans guillemets '
+        'dans un DISPLAY provoque la même erreur.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-NOM PIC X(20).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    MOVE "Julie" TO W-NOME.\n'
+        '    DISPLAY W-NOM.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-NOM PIC X(20).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    MOVE "Julie" TO W-NOM.\n'
+        '    DISPLAY W-NOM.\n'
+        '    STOP RUN.',
     explanation:
-        'Chaque donnée doit être déclarée avant usage (niveau 77 ou 01 '
-        'dans la WORKING-STORAGE). Vérifiez l\u2019orthographe exacte du '
-        'nom : pour COBOL, W-NOM et W-NOME sont deux choses différentes.',
-    keywords: <String>[
-      'non défini',
-      'undefined',
-      'variable',
-      'donnée',
-      'Working-Storage',
-      'orthographe',
-    ],
+        'Chaque donnée doit être déclarée avant usage. Vérifiez '
+        'l’orthographe exacte : pour COBOL, W-NOM et W-NOME sont deux '
+        'choses différentes.',
+    keywords: <String>['non défini', 'undefined', 'variable', 'donnée', 'Working-Storage', 'orthographe'],
   ),
   ErrorGuide(
     id: 'err6',
-    message: 'PICTURE clause is required',
+    message: 'PICTURE clause required for \'W-SOLDE\'',
     translation:
-        'La clause PICTURE (PIC) est obligatoire : la variable n\u2019a '
-        'pas de forme définie.',
+        'La clause PICTURE (PIC) est obligatoire : la variable n’a pas '
+        'de forme définie.',
     cause:
-        'Une donnée élémentaire (niveau 77 ou 01) doit être décrite par '
-        'une clause PIC. Si elle manque ou est invalide, le compilateur ne '
-        'peut pas dimensionner ni typer la variable.',
-    badCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n77 W-SOLDE.",
+        'Une donnée élémentaire, c’est-à-dire sans sous-champ, doit être '
+        'décrite par une clause PIC. Sinon, le compilateur ne connaît ni '
+        'son type ni sa taille.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-SOLDE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    STOP RUN.',
     fixedCode:
-        "DATA DIVISION.\nWORKING-STORAGE SECTION.\n77 W-SOLDE PIC 9(6)V99.",
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-SOLDE PIC 9(6)V99.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    STOP RUN.',
     explanation:
         'Le PIC décrit la nature et la taille : X pour le texte, 9 pour '
         'les chiffres, V pour la virgule décimale implicite, S pour le '
-        'signe. Sans PIC, la variable ne peut ni être initialisée ni être '
-        'utilisée.',
-    keywords: <String>[
-      'PIC',
-      'PICTURE',
-      'clause',
-      'variable',
-      'type',
-      'taille',
-    ],
+        'signe.',
+    keywords: <String>['PIC', 'PICTURE', 'clause', 'variable', 'type', 'taille'],
   ),
   ErrorGuide(
     id: 'err7',
-    message: 'syntax error, unterminated literal',
+    message: 'missing terminating " character',
     translation:
-        'Littéral non terminé : une chaîne de caractères n\u2019est pas '
-        'fermée par son guillemet.',
+        'Guillemet fermant manquant : une chaîne de caractères n’est pas '
+        'fermée.',
     cause:
         'Un texte entre guillemets doit être fermé par le même caractère '
-        'qui l\u2019a ouvert. S\u2019il manque un guillemet, ou si l\u2019on '
-        'mélange guillemets doubles et simples, tout ce qui suit est lu '
-        'comme une seule chaîne.',
-    badCode: "PROCEDURE DIVISION.\n    DISPLAY \"Bonjour tout le monde.\n    STOP RUN.",
-    fixedCode: "PROCEDURE DIVISION.\n    DISPLAY \"Bonjour tout le monde\".\n    STOP RUN.",
+        'qui l’a ouvert, avant la fin de la ligne.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour tout le monde.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    DISPLAY "Bonjour tout le monde".\n'
+        '    STOP RUN.',
     explanation:
-        'Toujours refermer un littéral avec le même guillemet que celui '
-        'd\u2019ouverture, avant la fin de la ligne. GnuCOBOL recommande '
-        'les guillemets doubles (" ") pour les chaînes.',
-    keywords: <String>[
-      'guillemet',
-      'littéral',
-      'literal',
-      'chaîne',
-      'quote',
-      'non fermé',
-    ],
+        'Refermez un littéral avec le même guillemet que celui '
+        'd’ouverture. N’utilisez pas les guillemets « courbes » d’un '
+        'traitement de texte.',
+    keywords: <String>['guillemet', 'littéral', 'literal', 'chaîne', 'quote', 'non fermé'],
   ),
   ErrorGuide(
     id: 'err8',
-    message: 'scope terminator expected',
+    message: 'syntax error, unexpected END-IF',
     translation:
-        'Terminateur de portée attendu : il manque la fin explicite d\u2019une '
-        'structure (END-IF).',
+        'END-IF inattendu : le IF était déjà terminé.',
     cause:
-        'En COBOL structuré, chaque IF doit être fermé par END-IF (ou se '
-        'terminer par un point). Sans terminateur, le compilateur ne sait '
-        'pas où s\u2019arrête la condition.',
-    badCode: "PROCEDURE DIVISION.\n    IF W-AGE > 18\n        DISPLAY \"Majeur\"\n    ELSE\n        DISPLAY \"Mineur\".\n    STOP RUN.",
-    fixedCode: "PROCEDURE DIVISION.\n    IF W-AGE > 18\n        DISPLAY \"Majeur\"\n    ELSE\n        DISPLAY \"Mineur\"\n    END-IF.\n    STOP RUN.",
+        'Un point a été placé à l’intérieur du IF. Ce point ferme '
+        'immédiatement la condition : le END-IF qui suit ne correspond '
+        'plus à aucun IF.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-AGE PIC 99 VALUE 20.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    IF W-AGE >= 18\n'
+        '        DISPLAY "Majeur".\n'
+        '    END-IF.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 W-AGE PIC 99 VALUE 20.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    IF W-AGE >= 18\n'
+        '        DISPLAY "Majeur"\n'
+        '    END-IF.\n'
+        '    STOP RUN.',
     explanation:
-        'Le END-IF ferme explicitement le bloc IF. Toute structure ouverte '
-        '(IF, EVALUATE, PERFORM, READ) doit être refermée par son '
-        'terminateur explicite : c\u2019est la règle du COBOL structuré.',
-    keywords: <String>[
-      'IF',
-      'END-IF',
-      'terminateur',
-      'scope',
-      'portée',
-      'ELSE',
-    ],
+        'À l’intérieur d’un IF, d’un PERFORM en ligne ou d’un EVALUATE, '
+        'n’écrivez aucun point. Le seul point se place après END-IF, '
+        'END-PERFORM ou END-EVALUATE.',
+    keywords: <String>['IF', 'END-IF', 'point', 'terminateur', 'portée'],
   ),
   ErrorGuide(
     id: 'err9',
-    message: 'syntax error, unexpected end-of-file',
+    message: 'PERFORM statement not terminated by END-PERFORM',
     translation:
-        'Fin de fichier inattendue : une boucle PERFORM n\u2019est pas '
-        'refermée.',
+        'Une boucle PERFORM n’est pas refermée par END-PERFORM.',
     cause:
-        'Une boucle PERFORM inline (avec END-PERFORM) n\u2019est pas '
-        'terminée. Le compilateur lit tout le reste du programme à la '
-        'recherche de END-PERFORM et atteint la fin du fichier sans le '
-        'trouver.',
-    badCode: "PROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5\n        DISPLAY I\n    STOP RUN.",
-    fixedCode: "PROCEDURE DIVISION.\n    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5\n        DISPLAY I\n    END-PERFORM.\n    STOP RUN.",
+        'Une boucle PERFORM en ligne contient ses instructions '
+        'directement. Sans END-PERFORM, le compilateur ne sait pas où '
+        'elle s’arrête.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 I PIC 99.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5\n'
+        '        DISPLAY I\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 I PIC 99.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    PERFORM VARYING I FROM 1 BY 1 UNTIL I > 5\n'
+        '        DISPLAY I\n'
+        '    END-PERFORM.\n'
+        '    STOP RUN.',
     explanation:
-        'Le PERFORM inline s\u2019écrit PERFORM \u2026 END-PERFORM. Tant que '
-        'END-PERFORM manque, toutes les instructions suivantes sont '
-        'considérées comme le corps de la boucle, jusqu\u2019à la fin du '
-        'fichier.',
-    keywords: <String>[
-      'PERFORM',
-      'END-PERFORM',
-      'boucle',
-      'terminateur',
-      'varying',
-    ],
+        'Le PERFORM en ligne s’écrit PERFORM … END-PERFORM. En revanche, '
+        'un PERFORM qui appelle un paragraphe (PERFORM AFFICHER) ne '
+        'prend pas de END-PERFORM.',
+    keywords: <String>['PERFORM', 'END-PERFORM', 'boucle', 'terminateur', 'varying'],
   ),
   ErrorGuide(
     id: 'err10',
-    message: 'OCCURS cannot be specified for a level 01',
-    translation: 'La clause OCCURS ne peut pas être placée sur un niveau 01.',
+    message: '\'WS-ELEMENT\' requires one subscript',
+    translation:
+        'WS-ELEMENT demande un indice : c’est un tableau, il faut '
+        'préciser quelle case utiliser.',
     cause:
-        'OCCURS déclare un tableau (répétition d\u2019une donnée). Elle '
-        's\u2019écrit sur un niveau de groupe inférieur (02 à 49), jamais '
-        'sur le niveau 01 ni sur un niveau 77.',
-    badCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 WS-TAB OCCURS 10 TIMES.\n   05 WS-ELEMENT PIC X(20).",
-    fixedCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 WS-TAB.\n   05 WS-ELEMENT PIC X(20) OCCURS 10 TIMES.",
+        'La donnée est déclarée avec OCCURS. On ne peut pas l’utiliser '
+        'seule : il faut indiquer le numéro de la case entre parenthèses.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '01 WS-TAB.\n'
+        '   05 WS-ELEMENT PIC X(20) OCCURS 10 TIMES.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    MOVE "Julie" TO WS-ELEMENT.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '01 WS-TAB.\n'
+        '   05 WS-ELEMENT PIC X(20) OCCURS 10 TIMES.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    MOVE "Julie" TO WS-ELEMENT(1).\n'
+        '    STOP RUN.',
     explanation:
-        'Le niveau 01 est le nom du bloc qui contient le tableau ; il ne '
-        'se répète pas. C\u2019est le niveau 05 qui se répète avec OCCURS. '
-        'On accède ensuite aux éléments par leur indice : WS-ELEMENT(1), '
-        'WS-ELEMENT(2)\u2026',
-    keywords: <String>[
-      'OCCURS',
-      'tableau',
-      'array',
-      'niveau',
-      'indice',
-      'subscript',
-    ],
+        'La première case porte le numéro 1, pas 0. L’indice peut être '
+        'un nombre, WS-ELEMENT(1), ou une variable numérique, '
+        'WS-ELEMENT(I).',
+    keywords: <String>['OCCURS', 'tableau', 'array', 'indice', 'subscript'],
   ),
   ErrorGuide(
     id: 'err11',
-    message: 'missing SELECT statement for file F-CLIENT',
-    translation: 'La déclaration SELECT du fichier F-CLIENT est manquante.',
+    message: '\'F-CLIENT\' is not a file name',
+    translation:
+        'F-CLIENT n’est pas reconnu comme un fichier : sa déclaration '
+        'SELECT est absente.',
     cause:
-        'Pour utiliser un fichier, il faut le déclarer dans la ENVIRONMENT '
-        'DIVISION (SELECT) et le décrire dans la DATA DIVISION (FD). '
-        'Ouvrir un fichier jamais déclaré provoque une erreur.',
-    badCode: "DATA DIVISION.\nFILE SECTION.\nFD F-CLIENT.\n01 ENREG-CLIENT PIC X(80).\n\nPROCEDURE DIVISION.\n    OPEN INPUT F-CLIENT.\n    STOP RUN.",
-    fixedCode: "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F-CLIENT ASSIGN TO \"clients.dat\"\n        ORGANIZATION IS LINE SEQUENTIAL.\n\nDATA DIVISION.\nFILE SECTION.\nFD F-CLIENT.\n01 ENREG-CLIENT PIC X(80).\n\nPROCEDURE DIVISION.\n    OPEN INPUT F-CLIENT.\n    STOP RUN.",
+        'Pour utiliser un fichier, il faut le déclarer dans la '
+        'ENVIRONMENT DIVISION (SELECT) et le décrire dans la DATA '
+        'DIVISION (FD). Ici, le SELECT manque.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'FILE SECTION.\n'
+        'FD F-CLIENT.\n'
+        '01 ENREG-CLIENT PIC X(80).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    OPEN INPUT F-CLIENT.\n'
+        '    CLOSE F-CLIENT.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'ENVIRONMENT DIVISION.\n'
+        'INPUT-OUTPUT SECTION.\n'
+        'FILE-CONTROL.\n'
+        '    SELECT F-CLIENT ASSIGN TO "clients.txt"\n'
+        '        ORGANIZATION IS LINE SEQUENTIAL.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'FILE SECTION.\n'
+        'FD F-CLIENT.\n'
+        '01 ENREG-CLIENT PIC X(80).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    OPEN INPUT F-CLIENT.\n'
+        '    CLOSE F-CLIENT.\n'
+        '    STOP RUN.',
     explanation:
-        'L\u2019ordre est : SELECT dans la ENVIRONMENT DIVISION, FD dans la '
+        'L’ordre est : SELECT dans la ENVIRONMENT DIVISION, FD dans la '
         'DATA DIVISION, puis OPEN dans la PROCEDURE DIVISION. Le SELECT '
         'associe le nom logique (F-CLIENT) au fichier physique '
-        '("clients.dat").',
-    keywords: <String>[
-      'SELECT',
-      'OPEN',
-      'fichier',
-      'ENVIRONMENT',
-      'FILE-CONTROL',
-      'FD',
-    ],
+        '(clients.txt).',
+    keywords: <String>['SELECT', 'OPEN', 'fichier', 'ENVIRONMENT', 'FILE-CONTROL', 'FD'],
   ),
   ErrorGuide(
     id: 'err12',
-    message: 'FS-STATUT is not defined',
+    message: '\'FS-STATUT\' is not defined',
     translation:
-        'FS-STATUT n\u2019est pas défini : la variable du statut du fichier '
-        'n\u2019existe pas.',
+        'FS-STATUT n’est pas défini : la variable du statut du fichier '
+        'n’existe pas.',
     cause:
-        'La clause FILE STATUS de la SELECT référence une variable qui '
-        'n\u2019a pas été déclarée dans la WORKING-STORAGE. Le programme '
-        'n\u2019a donc aucun endroit pour ranger le code retour des '
-        'opérations fichier.',
-    badCode: "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F-CLIENT ASSIGN TO \"clients.dat\"\n        FILE STATUS FS-STATUT.\n\nDATA DIVISION.\nFILE SECTION.\nFD F-CLIENT.\n01 ENREG-CLIENT PIC X(80).",
-    fixedCode: "ENVIRONMENT DIVISION.\nINPUT-OUTPUT SECTION.\nFILE-CONTROL.\n    SELECT F-CLIENT ASSIGN TO \"clients.dat\"\n        FILE STATUS FS-STATUT.\n\nDATA DIVISION.\nWORKING-STORAGE SECTION.\n77 FS-STATUT PIC XX.\n\nFILE SECTION.\nFD F-CLIENT.\n01 ENREG-CLIENT PIC X(80).",
+        'La clause FILE STATUS désigne une variable qui n’a pas été '
+        'déclarée dans la WORKING-STORAGE.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'ENVIRONMENT DIVISION.\n'
+        'INPUT-OUTPUT SECTION.\n'
+        'FILE-CONTROL.\n'
+        '    SELECT F-CLIENT ASSIGN TO "clients.txt"\n'
+        '        ORGANIZATION IS LINE SEQUENTIAL\n'
+        '        FILE STATUS IS FS-STATUT.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'FILE SECTION.\n'
+        'FD F-CLIENT.\n'
+        '01 ENREG-CLIENT PIC X(80).\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    OPEN INPUT F-CLIENT.\n'
+        '    CLOSE F-CLIENT.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'ENVIRONMENT DIVISION.\n'
+        'INPUT-OUTPUT SECTION.\n'
+        'FILE-CONTROL.\n'
+        '    SELECT F-CLIENT ASSIGN TO "clients.txt"\n'
+        '        ORGANIZATION IS LINE SEQUENTIAL\n'
+        '        FILE STATUS IS FS-STATUT.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'FILE SECTION.\n'
+        'FD F-CLIENT.\n'
+        '01 ENREG-CLIENT PIC X(80).\n'
+        'WORKING-STORAGE SECTION.\n'
+        '77 FS-STATUT PIC XX.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    OPEN INPUT F-CLIENT.\n'
+        '    CLOSE F-CLIENT.\n'
+        '    STOP RUN.',
     explanation:
         'Le FILE STATUS est un code à deux caractères renvoyé par chaque '
-        'opération ("00" = succès, "10" = fin de fichier\u2026). La '
-        'variable qui le reçoit doit être déclarée, généralement en PIC XX, '
-        'dans la WORKING-STORAGE.',
-    keywords: <String>[
-      'FILE STATUS',
-      'statut',
-      'fichier',
-      'SELECT',
-      'variable',
-      'code retour',
-    ],
+        'opération (00 = succès, 10 = fin de fichier, 35 = fichier '
+        'absent). Déclarez la variable en PIC XX, après la FILE SECTION.',
+    keywords: <String>['FILE STATUS', 'statut', 'fichier', 'SELECT', 'variable', 'code retour'],
   ),
   ErrorGuide(
     id: 'err13',
-    message: 'numeric data error',
+    message: '\'W-AGE\' (Type: NUMERIC DISPLAY) not numeric: \'AB\'',
     translation:
-        'Erreur de données numériques : une valeur non numérique est '
-        'utilisée comme un nombre.',
+        'Erreur à l’exécution : W-AGE contient AB, qui n’est pas un '
+        'nombre.',
     cause:
-        'Un champ numérique (PIC 9) reçoit un contenu alphabétique, vide '
-        'ou trop long. Lors du calcul ou du MOVE, le programme ne peut pas '
-        'convertir la valeur et échoue.',
-    badCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W-AGE PIC 99.\n\nPROCEDURE DIVISION.\n    MOVE \"AB\" TO W-AGE.\n    DISPLAY W-AGE.\n    STOP RUN.",
-    fixedCode: "DATA DIVISION.\nWORKING-STORAGE SECTION.\n01 W-AGE PIC 99.\n\nPROCEDURE DIVISION.\n    MOVE 25 TO W-AGE.\n    DISPLAY W-AGE.\n    STOP RUN.",
+        'Un calcul utilise un champ numérique qui contient autre chose '
+        'que des chiffres. Le programme se compile sans erreur ; le '
+        'contrôle n’a lieu qu’à l’exécution, si vous compilez avec '
+        'l’option `-debug`. Sans elle, le résultat est simplement faux.',
+    badCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '01 W-SAISIE PIC XX VALUE "AB".\n'
+        '01 W-AGE REDEFINES W-SAISIE PIC 99.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    ADD 1 TO W-AGE.\n'
+        '    DISPLAY W-AGE.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'DATA DIVISION.\n'
+        'WORKING-STORAGE SECTION.\n'
+        '01 W-SAISIE PIC XX VALUE "AB".\n'
+        '01 W-AGE REDEFINES W-SAISIE PIC 99.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        '    IF W-AGE IS NUMERIC\n'
+        '        ADD 1 TO W-AGE\n'
+        '        DISPLAY W-AGE\n'
+        '    ELSE\n'
+        '        DISPLAY "Saisie invalide"\n'
+        '    END-IF.\n'
+        '    STOP RUN.',
     explanation:
-        'Un champ PIC 9 n\u2019accepte que des chiffres. Avant de déplacer '
-        'une entrée dans un champ numérique, testez sa nature (IF W-TEXTE '
-        'IS NUMERIC) pour éviter les erreurs d\u2019exécution.',
-    keywords: <String>[
-      'numérique',
-      'numeric',
-      'MOVE',
-      'conversion',
-      'PIC 9',
-      'exécution',
-      'donnée',
-    ],
+        'Testez toujours une saisie avec IS NUMERIC avant de calculer. '
+        'Pendant l’apprentissage, compilez avec `cobc -x -free -debug '
+        'programme.cob` pour que ces erreurs soient signalées.',
+    keywords: <String>['numérique', 'numeric', 'calcul', 'saisie', 'PIC 9', 'exécution', 'debug'],
   ),
   ErrorGuide(
     id: 'err14',
-    message: 'paragraph not found',
+    message: '\'P-AFFICHAGE\' is not defined',
     translation:
         'Paragraphe introuvable : un PERFORM appelle un paragraphe qui '
-        'n\u2019existe pas.',
+        'n’existe pas.',
     cause:
-        'Le PERFORM (ou GO TO) référence un nom de paragraphe jamais défini '
-        'dans la PROCEDURE DIVISION, ou mal orthographié. COBOL exige que '
-        'tout paragraphe appelé soit déclaré.',
+        'Le PERFORM (ou GO TO) désigne un paragraphe jamais écrit dans '
+        'la PROCEDURE DIVISION, ou mal orthographié.',
     badCode:
-        "PROCEDURE DIVISION.\nMAIN-P.\n    PERFORM P-AFFICHAGE.\n    STOP RUN.",
-    fixedCode: "PROCEDURE DIVISION.\nMAIN-P.\n    PERFORM P-AFFICHAGE.\n    STOP RUN.\n\nP-AFFICHAGE.\n    DISPLAY \"Bonjour\".",
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        'MAIN-P.\n'
+        '    PERFORM P-AFFICHAGE.\n'
+        '    STOP RUN.',
+    fixedCode:
+        'IDENTIFICATION DIVISION.\n'
+        'PROGRAM-ID. EXEMPLE.\n'
+        '\n'
+        'PROCEDURE DIVISION.\n'
+        'MAIN-P.\n'
+        '    PERFORM P-AFFICHAGE.\n'
+        '    STOP RUN.\n'
+        '\n'
+        'P-AFFICHAGE.\n'
+        '    DISPLAY "Bonjour".',
     explanation:
-        'Un paragraphe se déclare en écrivant son nom en zone A (colonnes '
-        '8-11) suivi d\u2019un point. Vérifiez aussi l\u2019orthographe : '
-        'P-AFFICHAGE et P-AFFICHAG sont deux noms différents pour COBOL.',
-    keywords: <String>[
-      'PERFORM',
-      'paragraphe',
-      'paragraph',
-      'GO TO',
-      'introuvable',
-      'zone A',
-    ],
+        'Un paragraphe se déclare en écrivant son nom seul sur une '
+        'ligne, suivi d’un point. Le message est le même que pour une '
+        'variable inconnue : regardez si le nom suit PERFORM.',
+    keywords: <String>['PERFORM', 'paragraphe', 'paragraph', 'GO TO', 'introuvable'],
   ),
 ];
 

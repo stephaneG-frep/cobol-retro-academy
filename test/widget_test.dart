@@ -101,7 +101,10 @@ void main() {
     await tester.tap(find.text('Compiler'));
     await tester.pumpAndSettle();
     expect(find.text('COMMANDE DE COMPILATION'), findsOneWidget);
-    expect(find.textContaining('cobc -x mon_programme.cob'), findsOneWidget);
+    expect(
+      find.textContaining('cobc -x -free mon_programme.cob'),
+      findsOneWidget,
+    );
     expect(tester.takeException(), isNull);
 
     // Exécuter : commande d'exécution.

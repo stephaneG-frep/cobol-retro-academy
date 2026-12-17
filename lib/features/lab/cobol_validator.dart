@@ -1,330 +1,268 @@
+import '../../core/constants/app_constants.dart';
 import '../../core/models/models.dart';
+import 'cobol_keywords.dart';
 
 /// Analyseur pédagogique simple pour le COBOL Lab.
 ///
 /// Ce n'est PAS un compilateur COBOL : il repère quelques erreurs évidentes
 /// de structure et de syntaxe pour aider l'apprenti programmeur. La
 /// compilation réelle se fait sur l'ordinateur avec GnuCOBOL (`cobc`).
+///
+/// Principe : un programme correct ne doit déclencher aucun constat. En cas
+/// de doute, l'analyseur se tait.
 class CobolValidator {
   CobolValidator._();
 
-  static const Set<String> _keywords = <String>{
-    'IDENTIFICATION',
-    'DIVISION',
-    'PROGRAM-ID',
-    'DATA',
-    'PROCEDURE',
-    'ENVIRONMENT',
-    'WORKING-STORAGE',
-    'SECTION',
-    'FILE',
-    'DISPLAY',
-    'ACCEPT',
-    'MOVE',
-    'STOP',
-    'RUN',
-    'GOBACK',
-    'IF',
-    'ELSE',
-    'END-IF',
-    'THEN',
-    'AND',
-    'OR',
-    'NOT',
-    'PERFORM',
-    'UNTIL',
-    'VARYING',
-    'FROM',
-    'BY',
-    'END-PERFORM',
-    'COMPUTE',
-    'ADD',
-    'SUBTRACT',
-    'MULTIPLY',
-    'DIVIDE',
-    'GIVING',
-    'ROUNDED',
-    'TO',
-    'INTO',
-    'REMAINDER',
-    'STRING',
-    'UNSTRING',
-    'INSPECT',
-    'TALLYING',
-    'REPLACING',
-    'DELIMITED',
-    'SIZE',
-    'OCCURS',
-    'REDEFINES',
-    'VALUE',
-    'PIC',
-    'IS',
-    'ARE',
-    'OPEN',
-    'CLOSE',
-    'READ',
-    'WRITE',
-    'REWRITE',
-    'AT',
-    'END',
-    'INPUT',
-    'OUTPUT',
-    'EXTEND',
-    'I-O',
-    'INITIALIZE',
-    'COPY',
-    'CALL',
-    'USING',
-    'LINKAGE',
-    'GO',
-    'CONSTANT',
-    'PROGRAM',
-  };
+  /// Structures fermées par un mot `END-…`.
+  static const _blocks = <String>{'IF', 'EVALUATE', 'PERFORM'};
 
   /// Analyse le code saisi et retourne le résultat pédagogique.
   static ValidationResult validate(String code) {
     final findings = <ValidationFinding>[];
-    final lines = code.split('\n');
+    void add(String severity, String message, [int? line]) => findings.add(
+      ValidationFinding(severity: severity, message: message, line: line),
+    );
 
-    final upper = code.toUpperCase();
-    final hasId = upper.contains('IDENTIFICATION DIVISION');
-    final hasProgramId = upper.contains('PROGRAM-ID');
-    final hasProc = upper.contains('PROCEDURE DIVISION');
+    final tokens = _tokenize(code, add);
 
-    if (!hasId) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'error',
-          message:
-              'Il manque la division IDENTIFICATION DIVISION : '
-              'tout programme COBOL commence par elle.',
-        ),
+    // --- Structure générale ---
+    if (!_has(tokens, const ['IDENTIFICATION', 'DIVISION']) &&
+        !_has(tokens, const ['ID', 'DIVISION'])) {
+      add(
+        'error',
+        'Il manque la division IDENTIFICATION DIVISION : '
+            'tout programme COBOL commence par elle.',
       );
     }
-    if (!hasProgramId) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'error',
-          message:
-              'Il manque le PROGRAM-ID : le programme doit se déclarer '
-              'avec PROGRAM-ID. NOM. dans IDENTIFICATION DIVISION.',
-        ),
+    if (!_has(tokens, const ['PROGRAM-ID'])) {
+      add(
+        'error',
+        'Il manque le PROGRAM-ID : le programme doit se déclarer '
+            'avec PROGRAM-ID. NOM. dans IDENTIFICATION DIVISION.',
       );
     }
-    if (!hasProc) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'error',
-          message:
-              'Il manque la division PROCEDURE DIVISION : c\u2019est elle '
-              'qui contient les instructions à exécuter.',
-        ),
+    final hasProcedure = _has(tokens, const ['PROCEDURE', 'DIVISION']);
+    if (!hasProcedure) {
+      add(
+        'error',
+        'Il manque la division PROCEDURE DIVISION : c\u2019est elle '
+            'qui contient les instructions à exécuter.',
       );
     }
-
-    // Vérification de la présence d'un STOP RUN ou GOBACK.
-    if (hasProc && !upper.contains('STOP RUN') && !upper.contains('GOBACK')) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'warning',
-          message:
-              'Aucun STOP RUN ni GOBACK trouvé : pensez à terminer le '
-              'programme proprement.',
-        ),
+    if (hasProcedure &&
+        !_has(tokens, const ['STOP', 'RUN']) &&
+        !_has(tokens, const ['GOBACK']) &&
+        !_has(tokens, const ['EXIT', 'PROGRAM'])) {
+      add(
+        'warning',
+        'Aucun STOP RUN ni GOBACK trouvé : pensez à terminer le '
+            'programme proprement.',
       );
     }
-
-    // Dernière ligne sans point final.
-    var lastCodeLine = -1;
-    for (var i = 0; i < lines.length; i++) {
-      final trimmed = lines[i].trim();
-      if (trimmed.isEmpty || trimmed.startsWith('*')) continue;
-      lastCodeLine = i;
-    }
-    if (lastCodeLine >= 0) {
-      final last = lines[lastCodeLine].trim();
-      if (!last.endsWith('.') && !last.startsWith('*')) {
-        findings.add(
-          ValidationFinding(
-            severity: 'warning',
-            message:
-                'La dernière ligne se termine sans point final : '
-                'en COBOL, les instructions se terminent par un point.',
-            line: lastCodeLine + 1,
-          ),
-        );
-      }
-    }
-
-    // DISPLAY sans guillemets.
-    for (var i = 0; i < lines.length; i++) {
-      final up = lines[i].toUpperCase();
-      if (up.contains('DISPLAY') &&
-          !up.contains('"') &&
-          !up.contains("'") &&
-          !up.trimLeft().startsWith('*')) {
-        findings.add(
-          ValidationFinding(
-            severity: 'warning',
-            message:
-                'Un DISPLAY attend normalement une chaîne entre '
-                'guillemets, par exemple : DISPLAY "Bonjour".',
-            line: i + 1,
-          ),
-        );
-      }
-    }
-
-    // Variables définies dans WORKING-STORAGE.
-    final defined = _collectDefinitions(lines);
-    if (hasProc && defined.isNotEmpty) {
-      final inProcedure = _linesAfter(lines, 'PROCEDURE DIVISION');
-      for (final (index, text) in inProcedure) {
-        for (final token in _tokens(text)) {
-          if (!_keywords.contains(token) &&
-              !defined.contains(token) &&
-              _looksLikeIdentifier(token)) {
-            findings.add(
-              ValidationFinding(
-                severity: 'info',
-                message:
-                    'Identifiant « $token » : vérifiez qu\u2019il est bien '
-                    'défini dans WORKING-STORAGE (exemple : 01 $token PIC X(20)).',
-                line: index,
-              ),
-            );
-          }
-        }
-      }
-    }
-
-    // IF sans END-IF (structure de bloc).
-    final ifCount = _countKeyword(upper, 'IF ');
-    final endIfCount = _countKeyword(upper, 'END-IF');
-    if (ifCount > 0 && ifCount > endIfCount) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'warning',
-          message:
-              'Il y a plus de IF que de END-IF : chaque IF devrait se '
-              'terminer par END-IF (ou bien être suivi d\u2019un point final '
-              'pour un IF simple).',
-        ),
+    if (tokens.isNotEmpty && !tokens.last.isPeriod) {
+      add(
+        'error',
+        'Il manque le point final après la dernière instruction : '
+            'la plupart des versions de GnuCOBOL refusent le programme.',
+        tokens.last.line,
       );
     }
 
-    // PERFORM en ligne sans END-PERFORM.
-    if (_countKeyword(upper, 'PERFORM') > 0 &&
-        _countKeyword(upper, 'END-PERFORM') == 0 &&
-        _countKeyword(upper, 'PERFORM') > 1) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'info',
-          message:
-              'Un PERFORM en ligne (PERFORM UNTIL … ) se termine '
-              'normalement par END-PERFORM.',
-        ),
-      );
-    }
-
-    // Pas de point final nulle part dans PROCEDURE.
-    final procedureHasPeriod = inProcedureLines(lines)
-        .where((t) => t.$2.trim().endsWith('.'))
-        .isNotEmpty;
-    if (hasProc && !procedureHasPeriod) {
-      findings.add(
-        const ValidationFinding(
-          severity: 'error',
-          message:
-              'Aucun point final trouvé dans PROCEDURE DIVISION : '
-              'les instructions COBOL se terminent par un point.',
-        ),
-      );
-    }
+    _checkBlocks(tokens, add);
+    _checkNames(tokens, add);
 
     final hasError = findings.any((f) => f.severity == 'error');
     return ValidationResult(
       isValid: !hasError,
       findings: findings,
-      suggestion: hasError ? null : 'cobc -x mon_programme.cob',
+      suggestion: hasError ? null : AppConstants.compileCommand,
     );
   }
 
-  /// Retourne les lignes à partir de celle contenant [marker].
-  static List<(int, String)> _linesAfter(List<String> lines, String marker) {
-    var started = false;
-    final result = <(int, String)>[];
+  // --- Découpage en mots ---
+
+  static final _tokenPattern = RegExp(
+    r'''"[^"]*"|'[^']*'|["']|[+-]?\d+[.,]\d+|[A-Za-z0-9][A-Za-z0-9_-]*|\.(?=\s|$)''',
+  );
+
+  static List<_Token> _tokenize(
+    String code,
+    void Function(String, String, [int?]) add,
+  ) {
+    final tokens = <_Token>[];
+    final lines = code.split('\n');
     for (var i = 0; i < lines.length; i++) {
-      if (lines[i].toUpperCase().contains(marker)) {
-        started = true;
-        continue;
+      final line = lines[i];
+      // Commentaire de ligne : `*` en tête (ou en colonne 7), directive `>>`.
+      final trimmed = line.trimLeft();
+      if (trimmed.startsWith('*') || trimmed.startsWith('>>')) continue;
+
+      for (final match in _tokenPattern.allMatches(_withoutComment(line))) {
+        final text = match.group(0)!;
+        if (text == '"' || text == "'") {
+          add(
+            'error',
+            'Guillemet non fermé : une chaîne de caractères doit se terminer '
+                'sur la même ligne, par le même guillemet.',
+            i + 1,
+          );
+          break;
+        }
+        tokens.add(_Token(text.toUpperCase(), i + 1));
       }
-      if (started) result.add((i + 1, lines[i]));
     }
-    return result;
+    return tokens;
   }
 
-  static List<(int, String)> inProcedureLines(List<String> lines) {
-    return _linesAfter(lines, 'PROCEDURE DIVISION');
+  /// Retire un commentaire `*>` de fin de ligne, hors des guillemets.
+  static String _withoutComment(String line) {
+    String? quote;
+    for (var i = 0; i < line.length; i++) {
+      final c = line[i];
+      if (quote != null) {
+        if (c == quote) quote = null;
+      } else if (c == '"' || c == "'") {
+        quote = c;
+      } else if (line.startsWith('*>', i)) {
+        return line.substring(0, i);
+      }
+    }
+    return line;
   }
 
-  /// Collecte les noms de variables définis entre WORKING-STORAGE et
-  /// PROCEDURE DIVISION.
-  static Set<String> _collectDefinitions(List<String> lines) {
-    final names = <String>{};
-    var inWorkingStorage = false;
-    for (final line in lines) {
-      final up = line.toUpperCase();
-      if (up.contains('WORKING-STORAGE SECTION')) {
-        inWorkingStorage = true;
+  static bool _has(List<_Token> tokens, List<String> sequence) {
+    for (var i = 0; i + sequence.length <= tokens.length; i++) {
+      var found = true;
+      for (var j = 0; j < sequence.length && found; j++) {
+        found = tokens[i + j].text == sequence[j];
+      }
+      if (found) return true;
+    }
+    return false;
+  }
+
+  // --- IF / EVALUATE / PERFORM ---
+
+  static void _checkBlocks(
+    List<_Token> tokens,
+    void Function(String, String, [int?]) add,
+  ) {
+    final open = <_Token>[];
+    for (var i = 0; i < tokens.length; i++) {
+      final token = tokens[i];
+      final text = token.text;
+      if (token.isPeriod) {
+        // Un point ferme légalement un IF ou un EVALUATE, pas une boucle.
+        for (final block in open.where((b) => b.text == 'PERFORM')) {
+          add(
+            'error',
+            'Cette boucle PERFORM n\u2019est pas fermée par END-PERFORM avant '
+                'le point (n\u2019écrivez aucun point à l\u2019intérieur de la '
+                'boucle).',
+            block.line,
+          );
+        }
+        open.clear();
+      } else if (_blocks.contains(text)) {
+        if (text != 'PERFORM' || _isInlinePerform(tokens, i)) open.add(token);
+      } else if (text.startsWith('END-') &&
+          _blocks.contains(text.substring(4))) {
+        final name = text.substring(4);
+        final index = open.lastIndexWhere((b) => b.text == name);
+        if (index >= 0) {
+          open.removeRange(index, open.length);
+        } else {
+          add(
+            'error',
+            '$text sans $name ouvert : vérifiez qu\u2019aucun point ne '
+                'termine le $name trop tôt.',
+            token.line,
+          );
+        }
+      }
+    }
+  }
+
+  /// Vrai pour une boucle contenant ses instructions (`PERFORM UNTIL …`),
+  /// faux pour l'appel d'un paragraphe (`PERFORM AFFICHER UNTIL …`).
+  static bool _isInlinePerform(List<_Token> tokens, int index) {
+    String at(int offset) =>
+        index + offset < tokens.length ? tokens[index + offset].text : '';
+    const loopWords = {'UNTIL', 'VARYING', 'WITH', 'TEST', 'FOREVER'};
+    return loopWords.contains(at(1)) || at(2) == 'TIMES';
+  }
+
+  // --- Noms utilisés mais jamais déclarés ---
+
+  static void _checkNames(
+    List<_Token> tokens,
+    void Function(String, String, [int?]) add,
+  ) {
+    // Les noms apportés par un copybook ou par SQL/CICS sont invisibles ici.
+    if (tokens.any((t) => t.text == 'COPY' || t.text == 'EXEC')) return;
+
+    final declared = _declaredNames(tokens);
+    final reported = <String>{};
+    var inProcedure = false;
+    for (var i = 0; i < tokens.length; i++) {
+      final token = tokens[i];
+      final text = token.text;
+      final next = i + 1 < tokens.length ? tokens[i + 1].text : '';
+      if (next == 'DIVISION') inProcedure = text == 'PROCEDURE';
+      if (text == 'END' && next == 'PROGRAM') inProcedure = false;
+      if (!inProcedure || !token.isWord) continue;
+      if (i > 0 && tokens[i - 1].text == 'FUNCTION') continue;
+      if (kCobolReservedWords.contains(text) || declared.contains(text)) {
         continue;
       }
-      if (up.contains('PROCEDURE DIVISION')) {
-        break;
+      if (reported.add(text)) {
+        add(
+          'warning',
+          '« $text » n\u2019est déclaré nulle part. Vérifiez l\u2019orthographe '
+              'ou déclarez-le dans WORKING-STORAGE (exemple : 01 $text PIC '
+              'X(20).). Si c\u2019est un texte à afficher, mettez-le entre '
+              'guillemets.',
+          token.line,
+        );
       }
-      if (!inWorkingStorage) continue;
-      final trimmed = line.trim();
-      if (trimmed.isEmpty || trimmed.startsWith('*')) continue;
-      // Une définition commence par un niveau (01, 05, 10, ...).
-      final match = RegExp(r'^\s*(0\d|[0-9]{1,2})\s+([A-Za-z0-9\-]+)')
-          .firstMatch(line);
-      if (match != null) {
-        names.add(match.group(2)!.toUpperCase());
-      }
+    }
+  }
+
+  /// Données, fichiers, index et paragraphes déclarés dans le code.
+  static Set<String> _declaredNames(List<_Token> tokens) {
+    final names = <String>{};
+    var division = '';
+    for (var i = 0; i < tokens.length; i++) {
+      final token = tokens[i];
+      final previous = i > 0 ? tokens[i - 1] : null;
+      final next = i + 1 < tokens.length ? tokens[i + 1] : null;
+      if (next?.text == 'DIVISION') division = token.text;
+      if (!token.isWord || previous == null) continue;
+
+      final startsSentence = i < 2 || tokens[i - 2].isPeriod;
+      final isDeclared = switch (division) {
+        'DATA' =>
+          (startsSentence && RegExp(r'^\d{1,2}$').hasMatch(previous.text)) ||
+              const {'FD', 'SD', 'INDEXED', 'BY'}.contains(previous.text),
+        'ENVIRONMENT' => true,
+        // Un paragraphe : un nom seul entre deux points, ou suivi de SECTION.
+        'PROCEDURE' =>
+          previous.isPeriod &&
+              ((next?.isPeriod ?? false) || next?.text == 'SECTION'),
+        _ => false,
+      };
+      if (isDeclared) names.add(token.text);
     }
     return names;
   }
+}
 
-  static List<String> _tokens(String text) {
-    final cleaned = text
-        .replaceAll(RegExp(r'".*?"'), ' ')
-        .replaceAll(RegExp(r"'.*?'"), ' ');
-    return RegExp(r'[A-Za-z][A-Za-z0-9\-]*')
-        .allMatches(cleaned.toUpperCase())
-        .map((m) => m.group(0)!)
-        .toList();
-  }
+class _Token {
+  const _Token(this.text, this.line);
 
-  static bool _looksLikeIdentifier(String token) {
-    if (token.length < 2) return false;
-    if (RegExp(r'^\d').hasMatch(token)) return false;
-    const common = <String>{
-      'DIVISION',
-      'SECTION',
-      'PROGRAM',
-      'IDENTIFICATION',
-      'PROCEDURE',
-      'WORKING',
-      'STORAGE',
-      'ENVIRONMENT',
-      'PIC',
-      'VALUE',
-      'FILLER',
-    };
-    return !common.contains(token);
-  }
+  final String text;
+  final int line;
 
-  static int _countKeyword(String upperText, String keyword) {
-    return RegExp(keyword).allMatches(upperText).length;
-  }
+  bool get isPeriod => text == '.';
+  bool get isWord => RegExp(r'^[A-Z0-9_-]*[A-Z][A-Z0-9_-]*$').hasMatch(text);
 }

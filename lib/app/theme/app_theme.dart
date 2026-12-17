@@ -42,10 +42,13 @@ class RetroColors {
 class AppTheme {
   AppTheme._();
 
-  static ThemeData build(RetroTheme theme) {
+  /// [highContrast] renforce les textes, les couleurs secondaires et les
+  /// bordures, quel que soit le thème.
+  static ThemeData build(RetroTheme theme, {bool highContrast = false}) {
     switch (theme) {
       case RetroTheme.crtGreen:
         return _build(
+          highContrast: highContrast,
           seed: Colors.green,
           brightness: Brightness.dark,
           background: RetroColors.deepBlack,
@@ -59,6 +62,7 @@ class AppTheme {
         );
       case RetroTheme.amber:
         return _build(
+          highContrast: highContrast,
           seed: Colors.orange,
           brightness: Brightness.dark,
           background: const Color(0xFF0A0804),
@@ -72,6 +76,7 @@ class AppTheme {
         );
       case RetroTheme.mainframe:
         return _build(
+          highContrast: highContrast,
           seed: Colors.indigo,
           brightness: Brightness.dark,
           background: RetroColors.mainframeBg,
@@ -85,6 +90,7 @@ class AppTheme {
         );
       case RetroTheme.light:
         return _build(
+          highContrast: highContrast,
           seed: Colors.teal,
           brightness: Brightness.light,
           background: const Color(0xFFF7F5EF),
@@ -100,6 +106,7 @@ class AppTheme {
   }
 
   static ThemeData _build({
+    required bool highContrast,
     required Color seed,
     required Brightness brightness,
     required Color background,
@@ -111,6 +118,17 @@ class AppTheme {
     required Color onSurface,
     required Color cardBorder,
   }) {
+    if (highContrast) {
+      final dark = brightness == Brightness.dark;
+      final strongest = dark ? Colors.white : Colors.black;
+      background = dark ? Colors.black : Colors.white;
+      surface = background;
+      onSurface = strongest;
+      primary = Color.lerp(primary, strongest, 0.3)!;
+      secondary = Color.lerp(secondary, strongest, 0.3)!;
+      tertiary = Color.lerp(tertiary, strongest, 0.7)!;
+      cardBorder = primary;
+    }
     final scheme = ColorScheme.fromSeed(
       seedColor: seed,
       brightness: brightness,
@@ -120,6 +138,7 @@ class AppTheme {
       onPrimary: onPrimary,
       surface: surface,
       onSurface: onSurface,
+      outline: cardBorder,
       error: brightness == Brightness.dark
           ? const Color(0xFFFF5F56)
           : const Color(0xFFBA1A1A),

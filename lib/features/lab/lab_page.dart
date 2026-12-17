@@ -6,7 +6,9 @@ import '../../app/app_state.dart';
 import '../../core/constants/app_constants.dart';
 import '../../core/utils/code_export.dart';
 import '../../core/widgets/retro_widgets.dart';
+import '../../core/widgets/study_timer.dart';
 import 'cobol_validator.dart';
+import 'open_in_lab.dart';
 
 /// Laboratoire COBOL : éditeur pédagogique avec analyse, export et exemples.
 class LabPage extends StatefulWidget {
@@ -102,7 +104,7 @@ class _LabPageState extends State<LabPage> {
           ? 'Aucune anomalie évidente détectée.\n'
                 'Note : cette analyse n\u2019est pas un compilateur COBOL.\n'
                 'Pour compiler sur votre ordinateur :\n'
-                '    cobc -x mon_programme.cob'
+                '    cobc -x -free mon_programme.cob'
           : result.findings
                 .map((f) {
                   final level = switch (f.severity) {
@@ -123,7 +125,7 @@ class _LabPageState extends State<LabPage> {
       _output =
           'Sur votre ordinateur, dans le dossier du fichier :\n'
           '\n'
-          '    cobc -x mon_programme.cob\n'
+          '    cobc -x -free mon_programme.cob\n'
           '\n'
           'Cette commande produit un programme exécutable. Cette application '
           'ne contient pas de compilateur COBOL embarqué : l\u2019analyse ici '
@@ -153,12 +155,7 @@ class _LabPageState extends State<LabPage> {
         examples: _examples,
         onSelect: (code) {
           Navigator.pop(context);
-          setState(() {
-            _controller.text = code;
-            _outputTitle = 'SORTIE';
-            _output = 'Exemple chargé dans l\u2019éditeur.';
-          });
-          _persist();
+          _replaceCode(code, message: 'Code chargé dans l\u2019éditeur.');
         },
       ),
     );
@@ -232,34 +229,40 @@ class _LabPageState extends State<LabPage> {
     );
   }
 
-  void _clearEditor() {
-    setState(() {
-      _controller.clear();
-      _outputTitle = 'SORTIE';
-      _output = '';
-    });
-    _persist();
-  }
+  void _clearEditor() => _replaceCode('');
 
-  void _resetEditor() {
+  void _resetEditor() => _replaceCode(AppConstants.defaultCode);
+
+  /// Remplace tout le contenu de l'éditeur, après confirmation si le travail
+  /// en cours serait perdu.
+  Future<void> _replaceCode(String code, {String message = ''}) async {
+    if (!await confirmLabReplacement(context) || !mounted) return;
     setState(() {
-      _controller.text = AppConstants.defaultCode;
+      _controller.text = code;
       _outputTitle = 'SORTIE';
-      _output = '';
+      _output = message;
     });
-    _persist();
+    context.read<AppState>().loadLabCode(code);
   }
 
   Future<void> _pasteFromClipboard() async {
     final data = await Clipboard.getData('text/plain');
     final text = data?.text;
-    if (text == null) return;
-    final selection = _controller.selection;
-    _controller.text = _controller.text.replaceRange(
-      selection.start,
-      selection.end,
-      text,
-    );
+    if (text == null || !mounted) return;
+    final current = _controller.text;
+    // Sans clic préalable dans l'éditeur, il n'y a pas de curseur : on colle
+    // à la fin.
+    final selection = _controller.selection.isValid
+        ? _controller.selection
+        : TextSelection.collapsed(offset: current.length);
+    setState(() {
+      _controller.value = TextEditingValue(
+        text: current.replaceRange(selection.start, selection.end, text),
+        selection: TextSelection.collapsed(
+          offset: selection.start + text.length,
+        ),
+      );
+    });
     _persist();
   }
 
@@ -271,123 +274,125 @@ class _LabPageState extends State<LabPage> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
 
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('COBOL Lab'),
-        actions: [
-          IconButton(
-            tooltip: 'Exporter le fichier .cob',
-            icon: const Icon(Icons.file_download_outlined),
-            onPressed: _exportCode,
-          ),
-        ],
-      ),
-      body: Column(
-        children: [
-          // --- Barre d'outils ---
-          Padding(
-            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                _ToolButton(
-                  icon: Icons.fact_check_outlined,
-                  label: 'Vérifier',
-                  onTap: _runCheck,
-                ),
-                _ToolButton(
-                  icon: Icons.build_outlined,
-                  label: 'Compiler',
-                  onTap: _runCompile,
-                ),
-                _ToolButton(
-                  icon: Icons.play_arrow,
-                  label: 'Exécuter',
-                  onTap: _runExecute,
-                ),
-                _ToolButton(
-                  icon: Icons.article_outlined,
-                  label: 'Exemple',
-                  onTap: _loadExample,
-                ),
-                _ToolButton(
-                  icon: Icons.save_outlined,
-                  label: 'Sauvegarder',
-                  onTap: _saveCode,
-                ),
-                _ToolButton(
-                  icon: Icons.file_download_outlined,
-                  label: 'Exporter',
-                  onTap: _exportCode,
-                ),
-                IconButton(
-                  tooltip: 'Copier tout le code',
-                  icon: const Icon(Icons.copy),
-                  onPressed: () {
-                    Clipboard.setData(ClipboardData(text: _controller.text));
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(
-                        content: Text('Code copié dans le presse-papiers.'),
-                        duration: Duration(seconds: 2),
+    return StudyTimer(
+      child: Scaffold(
+        appBar: AppBar(
+          title: const Text('COBOL Lab'),
+          actions: [
+            IconButton(
+              tooltip: 'Exporter le fichier .cob',
+              icon: const Icon(Icons.file_download_outlined),
+              onPressed: _exportCode,
+            ),
+          ],
+        ),
+        body: Column(
+          children: [
+            // --- Barre d'outils ---
+            Padding(
+              padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  _ToolButton(
+                    icon: Icons.fact_check_outlined,
+                    label: 'Vérifier',
+                    onTap: _runCheck,
+                  ),
+                  _ToolButton(
+                    icon: Icons.build_outlined,
+                    label: 'Compiler',
+                    onTap: _runCompile,
+                  ),
+                  _ToolButton(
+                    icon: Icons.play_arrow,
+                    label: 'Exécuter',
+                    onTap: _runExecute,
+                  ),
+                  _ToolButton(
+                    icon: Icons.article_outlined,
+                    label: 'Exemple',
+                    onTap: _loadExample,
+                  ),
+                  _ToolButton(
+                    icon: Icons.save_outlined,
+                    label: 'Sauvegarder',
+                    onTap: _saveCode,
+                  ),
+                  _ToolButton(
+                    icon: Icons.file_download_outlined,
+                    label: 'Exporter',
+                    onTap: _exportCode,
+                  ),
+                  IconButton(
+                    tooltip: 'Copier tout le code',
+                    icon: const Icon(Icons.copy),
+                    onPressed: () {
+                      Clipboard.setData(ClipboardData(text: _controller.text));
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Code copié dans le presse-papiers.'),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                    },
+                  ),
+                  IconButton(
+                    tooltip: 'Coller',
+                    icon: const Icon(Icons.content_paste),
+                    onPressed: _pasteFromClipboard,
+                  ),
+                  IconButton(
+                    tooltip: 'Effacer',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _clearEditor,
+                  ),
+                  IconButton(
+                    tooltip: 'Réinitialiser',
+                    icon: const Icon(Icons.restart_alt),
+                    onPressed: _resetEditor,
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 8),
+            // --- Éditeur + sortie ---
+            Expanded(
+              child: LayoutBuilder(
+                builder: (context, constraints) {
+                  final isWide = constraints.maxWidth >= 900;
+                  final editor = _buildEditor(scheme);
+                  final output = _buildOutput(scheme);
+                  if (isWide) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Expanded(child: editor),
+                          const SizedBox(width: 12),
+                          Expanded(child: output),
+                        ],
                       ),
                     );
-                  },
-                ),
-                IconButton(
-                  tooltip: 'Coller',
-                  icon: const Icon(Icons.content_paste),
-                  onPressed: _pasteFromClipboard,
-                ),
-                IconButton(
-                  tooltip: 'Effacer',
-                  icon: const Icon(Icons.delete_outline),
-                  onPressed: _clearEditor,
-                ),
-                IconButton(
-                  tooltip: 'Réinitialiser',
-                  icon: const Icon(Icons.restart_alt),
-                  onPressed: _resetEditor,
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 8),
-          // --- Éditeur + sortie ---
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) {
-                final isWide = constraints.maxWidth >= 900;
-                final editor = _buildEditor(scheme);
-                final output = _buildOutput(scheme);
-                if (isWide) {
+                  }
                   return Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                    child: Column(
                       children: [
-                        Expanded(child: editor),
-                        const SizedBox(width: 12),
-                        Expanded(child: output),
+                        Expanded(flex: 5, child: editor),
+                        const SizedBox(height: 8),
+                        Expanded(flex: 4, child: output),
                       ],
                     ),
                   );
-                }
-                return Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Column(
-                    children: [
-                      Expanded(flex: 5, child: editor),
-                      const SizedBox(height: 8),
-                      Expanded(flex: 4, child: output),
-                    ],
-                  ),
-                );
-              },
+                },
+              ),
             ),
-          ),
-          const SizedBox(height: 8),
-        ],
+            const SizedBox(height: 8),
+          ],
+        ),
       ),
     );
   }
@@ -481,11 +486,7 @@ class _LabPageState extends State<LabPage> {
         ),
       );
     }
-    return TerminalFrame(
-      title: _outputTitle,
-      expand: true,
-      child: content,
-    );
+    return TerminalFrame(title: _outputTitle, expand: true, child: content);
   }
 }
 
@@ -525,7 +526,7 @@ class _SampleSheet extends StatelessWidget {
     final appState = context.watch<AppState>();
     final scheme = Theme.of(context).colorScheme;
     return SafeArea(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,

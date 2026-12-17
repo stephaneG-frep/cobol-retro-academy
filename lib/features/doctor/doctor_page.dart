@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/routes.dart';
 import '../../core/models/models.dart';
 import '../../core/widgets/retro_widgets.dart';
-import '../../data/content/content_catalog.dart';
+import 'error_search.dart';
 
 /// COBOL Doctor : traduit les messages d'erreur du compilateur.
 class DoctorPage extends StatefulWidget {
@@ -16,16 +16,7 @@ class DoctorPage extends StatefulWidget {
 class _DoctorPageState extends State<DoctorPage> {
   String _query = '';
 
-  List<ErrorGuide> get _filtered {
-    final q = _query.trim().toLowerCase();
-    if (q.isEmpty) return kErrorGuides;
-    return kErrorGuides.where((guide) {
-      return guide.message.toLowerCase().contains(q) ||
-          guide.translation.toLowerCase().contains(q) ||
-          guide.cause.toLowerCase().contains(q) ||
-          guide.keywords.any((k) => k.toLowerCase().contains(q));
-    }).toList();
-  }
+  List<ErrorGuide> get _filtered => searchErrorGuides(_query);
 
   @override
   Widget build(BuildContext context) {

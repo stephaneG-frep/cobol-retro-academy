@@ -1739,7 +1739,7 @@ const List<Level> levelsGroup5_8 = <Level>[
             '\n'
             'DATA DIVISION.\n'
             'WORKING-STORAGE SECTION.\n'
-            '01 TEXTE PIC X(12) VALUE "BANANE ANANAS".\n'
+            '01 TEXTE PIC X(13) VALUE "BANANE ANANAS".\n'
             '01 COMPTEUR PIC 9 VALUE 0.\n'
             '\n'
             'PROCEDURE DIVISION.\n'
@@ -1749,8 +1749,8 @@ const List<Level> levelsGroup5_8 = <Level>[
             '    DISPLAY "Texte modifié : " TEXTE.\n'
             '    STOP RUN.',
         lineByLine:
-            '**01 TEXTE PIC X(12) VALUE "BANANE ANANAS".** le texte à '
-            'analyser (12 caractères).\n'
+            '**01 TEXTE PIC X(13) VALUE "BANANE ANANAS".** le texte à '
+            'analyser (13 caractères, espace compris).\n'
             '**01 COMPTEUR PIC 9 VALUE 0.** le compteur d\'occurrences.\n'
             '**INSPECT TEXTE TALLYING COMPTEUR FOR ALL "A".** compte les '
             'A : il y en a 5.\n'

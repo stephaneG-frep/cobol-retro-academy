@@ -8,7 +8,7 @@ et l'améliorer.
 ## Contenu de l'application
 
 - **74 leçons** réparties sur **14 niveaux** (0 à 13), chacune en 14 parties
-  (objectifs, explications, exemples commentés, code, résumé, QCM, etc.).
+  (objectifs, explications, exemples commentés, code, exercice, résumé, etc.).
 - **50 exercices corrigés** classés par niveau et par thème, avec indices,
   solution complète et explication.
 - **11 mini-projets** progressifs avec plan de travail, code de départ et
@@ -30,7 +30,7 @@ et l'améliorer.
 - Android Studio / SDK Android pour compiler l'APK (facultatif : le web et
   le desktop n'en ont pas besoin).
 - Un compilateur COBOL (GnuCOBOL) sur votre ordinateur pour compiler les
-  programmes — l'application elle-même ne compile pas le COBOL (la
+  programmes (`cobc -x -free programme.cob`) — l'application elle-même ne compile pas le COBOL (la
   compilation est pédagogiquement expliquée dans l'application).
 
 ## Lancer le projet
@@ -73,8 +73,13 @@ adaptation.
 
 ```bash
 flutter analyze           # aucun problème ne doit être signalé
-flutter test              # 26 tests : contenu, validateur, état, navigation
+flutter test              # contenu, validateur, état, navigation, programmes COBOL
 ```
+
+Si GnuCOBOL est installé, `flutter test` compile aussi tous les programmes de
+l'application avec `cobc -x -free` et compare leur affichage au résultat
+annoncé. Sans compilateur, ces tests sont ignorés. L'intégration continue
+(`.github/workflows/ci.yml`) les rend obligatoires.
 
 ## Architecture
 

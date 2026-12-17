@@ -20,7 +20,7 @@ PROCEDURE DIVISION.
     DISPLAY "Bonjour COBOL !".
     STOP RUN.''';
 
-  static const String compileCommand = 'cobc -x mon_programme.cob';
+  static const String compileCommand = 'cobc -x -free mon_programme.cob';
   static const String versionCommand = 'cobc -V';
 
   /// Chemin de navigation pour l'export d'un fichier .cob.

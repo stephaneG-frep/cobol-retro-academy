@@ -98,7 +98,7 @@ class HelpPage extends StatelessWidget {
               'en français, de zéro jusqu\u2019à un niveau avancé. Elle '
               'fonctionne entièrement hors ligne. Le meilleur moyen de '
               'progresser : lire les leçons dans l\u2019ordre, taper les '
-              'exemples dans le Lab, puis compilier sur votre ordinateur '
+              'exemples dans le Lab, puis compiler sur votre ordinateur '
               'avec GnuCOBOL.',
             ),
           ),

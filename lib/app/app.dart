@@ -18,7 +18,10 @@ class CobolRetroAcademyApp extends StatelessWidget {
     return MaterialApp(
       title: AppConstants.appName,
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.build(appState.theme),
+      theme: AppTheme.build(
+        appState.theme,
+        highContrast: appState.highContrast,
+      ),
       onGenerateRoute: onGenerateRoute,
       builder: (context, child) {
         // Applique la taille de texte configurable (accessibilité).

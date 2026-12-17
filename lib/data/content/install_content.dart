@@ -61,15 +61,18 @@ const List<InstallStep> kInstallConcepts = <InstallStep>[
         'exécutable** est le fichier généré par le compilateur (sous Windows '
         '`.exe`, sous Linux/macOS sans extension). Ne confondez jamais les '
         'deux : on écrit le premier, on exécute le second.',
-    commands: <String>['cobc -x hello.cob'],
+    commands: <String>['cobc -x -free hello.cob'],
   ),
   InstallStep(
     title: 'Compiler puis exécuter',
     body:
         '**Compiler** transforme le `.cob` en exécutable. **Exécuter** lance '
         'cet exécutable. L\u2019option `-x` demande à `cobc` de produire un '
-        'programme exécutable autonome.',
-    commands: <String>['cobc -x hello.cob', './hello'],
+        'programme exécutable autonome. L\u2019option `-free` active le '
+        '**format libre** : sans elle, plusieurs versions de `cobc` (avant la '
+        '3.2) attendent l\u2019ancien format à colonnes fixes et refusent le '
+        'code écrit en début de ligne.',
+    commands: <String>['cobc -x -free hello.cob', './hello'],
   ),
 ];
 
@@ -141,7 +144,7 @@ const List<InstallGuide> kInstallGuides = <InstallGuide>[
             'exécutez-le.',
         commands: <String>[
           'cd cobol-projects',
-          'cobc -x hello.cob',
+          'cobc -x -free hello.cob',
           '.\\hello.exe',
         ],
         code:
@@ -212,12 +215,12 @@ const List<InstallGuide> kInstallGuides = <InstallGuide>[
             'Créez un dossier de travail, placez-vous dedans, créez '
             '`hello.cob`, compilez puis exécutez. La commande **`mkdir '
             'cobol-lab`** crée le dossier ; **`cd cobol-lab`** vous y place ; '
-            '**`cobc -x hello.cob`** compile ; **`./hello`** exécute le fichier '
+            '**`cobc -x -free hello.cob`** compile ; **`./hello`** exécute le fichier '
             'généré (le `./` désigne le dossier courant).',
         commands: <String>[
           'mkdir cobol-lab',
           'cd cobol-lab',
-          'cobc -x hello.cob',
+          'cobc -x -free hello.cob',
           './hello',
         ],
         code:
@@ -243,13 +246,16 @@ const List<InstallGuide> kInstallGuides = <InstallGuide>[
       InstallStep(
         title: 'Arch Linux',
         body:
-            'Arch Linux utilise **Pacman**. Le paquet GnuCOBOL est disponible '
-            'dans le dépôt extra sous le nom `gnucobol`. La commande '
-            '`pacman -Syu` synchronise les bases de paquets, puis on installe '
-            'le paquet.',
+            'Sur Arch Linux, GnuCOBOL se trouve dans l\u2019**AUR** (dépôt de la '
+            'communauté) sous le nom `gnucobol`, et non dans les dépôts '
+            'officiels : `pacman -S` ne le trouve pas. On installe d\u2019abord '
+            'les outils de construction, puis on récupère et construit le '
+            'paquet avec `makepkg`.',
         commands: <String>[
-          'sudo pacman -Syu',
-          'sudo pacman -S gnucobol',
+          'sudo pacman -Syu --needed base-devel git',
+          'git clone https://aur.archlinux.org/gnucobol.git',
+          'cd gnucobol',
+          'makepkg -si',
           'cobc -V',
         ],
       ),
@@ -328,7 +334,7 @@ const List<InstallGuide> kInstallGuides = <InstallGuide>[
         commands: <String>[
           'mkdir cobol-lab',
           'cd cobol-lab',
-          'cobc -x hello.cob',
+          'cobc -x -free hello.cob',
           './hello',
         ],
         code:
@@ -367,6 +373,18 @@ const List<InstallGuide> kInstallGuides = <InstallGuide>[
 
 /// Fiches de dépannage Windows.
 const List<TroubleTicket> kWindowsTroubleshooting = <TroubleTicket>[
+  TroubleTicket(
+    title: '« invalid indicator » dès la ligne 1',
+    symptoms: <String>[
+      'cobc affiche « invalid indicator \'F\' at column 7 » sur presque toutes '
+          'les lignes.',
+    ],
+    cause:
+        'L\u2019option `-free` manque : avant la version 3.2, le compilateur '
+        'lit le fichier en format fixe, où le code ne peut pas commencer avant la colonne 8.',
+    solutions: <String>['Ajoutez l\u2019option `-free` à la commande.'],
+    commands: <String>['cobc -x -free hello.cob'],
+  ),
   TroubleTicket(
     title: '« cobc » n\u2019est pas reconnu',
     symptoms: <String>[
@@ -442,8 +460,8 @@ const List<TroubleTicket> kWindowsTroubleshooting = <TroubleTicket>[
     solutions: <String>[
       'Recopiez les commandes de cette application, sans les copier en '
           'retirant des caractères.',
-      'Attention : `cobc -x` utilise un tiret simple, et une espace avant '
-          'le nom du fichier.',
+      'Attention : les options `-x` et `-free` prennent un tiret simple, '
+          'avec une espace avant chacune et avant le nom du fichier.',
     ],
   ),
   TroubleTicket(
@@ -508,6 +526,18 @@ const List<TroubleTicket> kWindowsTroubleshooting = <TroubleTicket>[
 /// Fiches de dépannage Linux.
 const List<TroubleTicket> kLinuxTroubleshooting = <TroubleTicket>[
   TroubleTicket(
+    title: '« invalid indicator » dès la ligne 1',
+    symptoms: <String>[
+      'cobc affiche « invalid indicator \'F\' at column 7 » sur presque toutes '
+          'les lignes.',
+    ],
+    cause:
+        'L\u2019option `-free` manque : avant la version 3.2, le compilateur '
+        'lit le fichier en format fixe, où le code ne peut pas commencer avant la colonne 8.',
+    solutions: <String>['Ajoutez l\u2019option `-free` à la commande.'],
+    commands: <String>['cobc -x -free hello.cob'],
+  ),
+  TroubleTicket(
     title: 'Paquet introuvable',
     symptoms: <String>[
       'apt/dnf/pacman affiche « unable to locate package gnucobol ».',
@@ -570,7 +600,7 @@ const List<TroubleTicket> kLinuxTroubleshooting = <TroubleTicket>[
     ],
     cause: 'Le fichier exécutable n\u2019a pas le droit d\u2019exécution.',
     solutions: <String>[
-      'Ajoutez le droit d\u2019exécution avec chmod, ou recompilez : `cobc -x` '
+      'Ajoutez le droit d\u2019exécution avec chmod, ou recompilez : `cobc -x -free` '
           'produit normalement un exécutable directement lançable.',
     ],
     commands: <String>['chmod +x hello', './hello'],
@@ -604,6 +634,18 @@ const List<TroubleTicket> kLinuxTroubleshooting = <TroubleTicket>[
 
 /// Fiches de dépannage macOS (résumé).
 const List<TroubleTicket> kMacosTroubleshooting = <TroubleTicket>[
+  TroubleTicket(
+    title: '« invalid indicator » dès la ligne 1',
+    symptoms: <String>[
+      'cobc affiche « invalid indicator \'F\' at column 7 » sur presque toutes '
+          'les lignes.',
+    ],
+    cause:
+        'L\u2019option `-free` manque : avant la version 3.2, le compilateur '
+        'lit le fichier en format fixe, où le code ne peut pas commencer avant la colonne 8.',
+    solutions: <String>['Ajoutez l\u2019option `-free` à la commande.'],
+    commands: <String>['cobc -x -free hello.cob'],
+  ),
   TroubleTicket(
     title: '« cobc » introuvable après installation',
     symptoms: <String>[
